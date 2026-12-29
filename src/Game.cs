@@ -11,6 +11,11 @@ internal sealed class PlayerState
     public int Progress;
     public byte Target = byte.MaxValue;
     public bool Revealed;
+    public string DeathInfo = "";
+    public byte Killer = byte.MaxValue;
+    public string Notice = "";
+    public float NoticeUntil;
+    public float LastAttack;
     public readonly HashSet<byte> Marks = new();
     public readonly List<string> Rooms = new();
     public readonly HashSet<byte> Nearby = new();
@@ -24,6 +29,8 @@ internal static class Game
     public static bool FirstMeeting;
     public static string LastResult = "";
     public static string LastSummary = "";
+    public static string PreviousResult = "";
+    public static string PreviousSummary = "";
     public static Color LastColor = Color.white;
     public static string LastWinner = "";
     public static readonly List<(string Name, CustomRole Role, bool Winner)> LastRoles = new();
@@ -48,6 +55,9 @@ internal static class Game
     public static (byte A, byte B)? Swap;
     public static byte PendingExile = byte.MaxValue;
     public static float NextSample;
+    public static float NextArrow;
+    public static bool VoteDone;
+    public static readonly Dictionary<byte, byte> BlackoutFix = new();
 
     public static void Reset()
     {
@@ -69,6 +79,9 @@ internal static class Game
         Swap = null;
         PendingExile = byte.MaxValue;
         NextSample = 0f;
+        NextArrow = 0f;
+        VoteDone = false;
+        BlackoutFix.Clear();
         Started = false;
         InfoUntil = 0f;
         NextNameSync = 0f;
@@ -87,9 +100,51 @@ internal static class Game
     public static bool IsNeutralKiller(CustomRole role) => role == CustomRole.SerialKiller;
 
     public static bool HasDesyncKill(CustomRole role) =>
-        role is CustomRole.Sheriff or CustomRole.Vigilante or CustomRole.SerialKiller;
+        role is CustomRole.Sheriff or CustomRole.Vigilante or CustomRole.SerialKiller or CustomRole.Bounty;
 
-    public static bool CanKill(CustomRole role) => HasDesyncKill(role) || RoleCatalog.TeamOf(role) == RoleTeam.Impostor;
+    public static bool HasDesyncKill(PlayerControl player)
+    {
+        var state = State(player.PlayerId);
+        if (state == null) return false;
+        return HasDesyncKill(state.Role) || (state.Role == CustomRole.Sprinter && state.Revealed);
+    }
+
+    public static bool CanKill(PlayerControl player) => HasDesyncKill(player) || Team(player.PlayerId) == RoleTeam.Impostor;
+
+    public static (int Done, int Total) Tasks(PlayerControl player)
+    {
+        var tasks = player.Data != null ? player.Data.Tasks : null;
+        if (tasks == null) return (0, 0);
+        var done = 0;
+        foreach (var task in tasks) if (task.Complete) done++;
+        return (done, tasks.Count);
+    }
+
+    public static string TaskText(PlayerControl player)
+    {
+        var (done, total) = Tasks(player);
+        return total == 0 ? "" : $"({done}/{total})";
+    }
+
+    public static void Notify(PlayerControl player, string text, float seconds = 4f)
+    {
+        var state = State(player.PlayerId);
+        if (state == null) return;
+        state.Notice = text;
+        state.NoticeUntil = Time.time + seconds;
+        RefreshTarget(player);
+        Later(seconds + 0.1f, () => { if (player != null) RefreshTarget(player); });
+    }
+
+    private static readonly string[] Arrows = { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
+
+    public static string Arrow(PlayerControl from, PlayerControl to)
+    {
+        Vector3 dir = to.transform.position - from.transform.position;
+        if (dir.magnitude < 2f) return "・";
+        var angle = Vector3.SignedAngle(Vector3.down, dir, Vector3.back) + 180f + 22.5f;
+        return Arrows[(int)(angle / 45f) % 8];
+    }
 
     public static void Later(float seconds, Action run) => Scheduled.Add((Time.time + seconds, run));
 
@@ -110,10 +165,20 @@ internal static class Game
         var impostors = Shuffle(players.Where(p => vanilla[p.PlayerId] == RoleTypes.Impostor));
         var crew = Shuffle(players.Where(p => vanilla[p.PlayerId] == RoleTypes.Crewmate));
 
-        Deal(impostors, RoleTeam.Impostor, int.MaxValue, RoleCatalog.FillRoles.On);
-        var neutralCap = Math.Min(RoleCatalog.MaxNeutrals.Int, Math.Max(0, (crew.Count - 1) / 2));
-        Deal(crew, RoleTeam.Neutral, neutralCap, false);
-        Deal(crew, RoleTeam.Crew, int.MaxValue, RoleCatalog.FillRoles.On);
+        if (Modes.Current == Mode.Chaos)
+        {
+            foreach (var player in impostors) States[player.PlayerId].Role = RandomRole(RoleTeam.Impostor);
+            foreach (var player in crew)
+                States[player.PlayerId].Role = RandomRole(UnityEngine.Random.value < 0.25f ? RoleTeam.Neutral : RoleTeam.Crew);
+        }
+        else if (Modes.IsClassic)
+        {
+            Deal(impostors, RoleTeam.Impostor, int.MaxValue, RoleCatalog.FillRoles.On);
+            var neutralCap = Math.Min(RoleCatalog.MaxNeutrals.Int, Math.Max(0, (crew.Count - 1) / 2));
+            Deal(crew, RoleTeam.Neutral, neutralCap, false);
+            Deal(crew, RoleTeam.Crew, int.MaxValue, RoleCatalog.FillRoles.On);
+        }
+        else Modes.Assign(players, vanilla);
 
         foreach (var player in players)
             InitState(player, Role(player));
@@ -121,6 +186,12 @@ internal static class Game
         Active = true;
         FirstMeeting = true;
         Plugin.Instance.Log.LogInfo("Roles: " + string.Join(", ", players.Select(p => $"{Net.Name(p)}={RoleCatalog.NameOf(Role(p))}")));
+    }
+
+    private static CustomRole RandomRole(RoleTeam team)
+    {
+        var roles = RoleCatalog.All.Where(r => r.Team == team).ToList();
+        return roles[UnityEngine.Random.Range(0, roles.Count)].Id;
     }
 
     private static List<T> Shuffle<T>(IEnumerable<T> source) =>
@@ -178,7 +249,10 @@ internal static class Game
         {
             CustomRole.Sheriff or CustomRole.Vigilante => Opt(role, "shots").Int,
             CustomRole.Veteran => Opt(role, "alerts").Int,
-            CustomRole.Survivor => Opt(role, "vests").Int,
+            CustomRole.Survivor or CustomRole.Opportunist => Opt(role, "vests").Int,
+            CustomRole.Guardian => Opt(role, "shields").Int,
+            CustomRole.Sprinter => 1,
+            CustomRole.Warper => Opt(role, "uses").Int,
             CustomRole.Vulture => Opt(role, "bodies").Int,
             CustomRole.Doomsayer => Opt(role, "guesses").Int,
             CustomRole.Medic or CustomRole.Swapper or CustomRole.Oracle or CustomRole.Cleaner
@@ -191,9 +265,10 @@ internal static class Game
         state.Marks.Clear();
         ResetRoundUses(state);
 
-        if (role == CustomRole.Executioner)
+        if (role is CustomRole.Executioner or CustomRole.Bounty)
         {
-            var targets = Net.AlivePlayers().Where(p => p.PlayerId != player.PlayerId && Team(p.PlayerId) == RoleTeam.Crew).ToList();
+            var targets = Net.AlivePlayers().Where(p => p.PlayerId != player.PlayerId
+                && (role == CustomRole.Bounty || Team(p.PlayerId) == RoleTeam.Crew)).ToList();
             if (targets.Count > 0) state.Target = targets[UnityEngine.Random.Range(0, targets.Count)].PlayerId;
         }
     }
@@ -219,10 +294,27 @@ internal static class Game
             Later(20.1f, () => RefreshNames(true));
         }
         Later(1f, ApplyViews);
+        if (RoleCatalog.RandomSpawn.On || Modes.Current == Mode.FreeForAll) Later(1.5f, ScatterPlayers);
         Later(3f, () => RefreshNames(true));
         Later(7f, () => RefreshNames(true));
         NextNameSync = Time.time + 20f;
         if (GameData.Instance != null) GameData.Instance.RecomputeTaskCounts();
+    }
+
+    public static void ScatterPlayers()
+    {
+        var ship = ShipStatus.Instance;
+        if (ship == null || ship.AllVents == null || ship.AllVents.Length == 0) return;
+        if (GameOptionsManager.Instance.CurrentGameOptions.MapId == (byte)MapNames.Airship) return;
+        var spots = new List<Vector2>();
+        foreach (var vent in ship.AllVents) if (vent != null) spots.Add(vent.transform.position);
+        spots = Shuffle(spots);
+        var i = 0;
+        foreach (var player in Net.AlivePlayers())
+        {
+            if (player.inVent || player.onLadder || player.inMovingPlat || player.NetTransform == null) continue;
+            player.NetTransform.RpcSnapTo(spots[i++ % spots.Count]);
+        }
     }
 
     public static void ApplyViews()
@@ -238,7 +330,7 @@ internal static class Game
     public static void ApplyView(PlayerControl player)
     {
         var role = Role(player);
-        if (HasDesyncKill(role))
+        if (HasDesyncKill(player))
         {
             if (player.AmOwner)
             {
@@ -256,7 +348,7 @@ internal static class Game
         {
             CustomRole.Tinkerer => RoleTypes.Engineer,
             CustomRole.Analyst => RoleTypes.Scientist,
-            CustomRole.Jester when Opt(role, "vent").On => RoleTypes.Engineer,
+            CustomRole.Jester or CustomRole.Jinx when Opt(role, "vent").On => RoleTypes.Engineer,
             _ => (RoleTypes?)null,
         };
         if (basis.HasValue && player.Data.RoleType != basis.Value)
@@ -276,6 +368,7 @@ internal static class Game
     {
         if (!Active || Ended || !RoleCatalog.ShowRoleOnName.On) return false;
         if (!States.ContainsKey(target.PlayerId)) return false;
+        if (!Modes.IsClassic) return true;
         return target.PlayerId == viewer.PlayerId
             || (Team(viewer.PlayerId) == RoleTeam.Impostor && Team(target.PlayerId) == RoleTeam.Impostor)
             || (viewer.Data != null && viewer.Data.IsDead)
@@ -286,16 +379,23 @@ internal static class Game
     {
         var state = State(target.PlayerId);
         if (state == null) return "";
+        if (!Modes.IsClassic) return Modes.Label(target);
         var label = RoleCatalog.NameOf(state.Role);
         var extra = state.Role switch
         {
             CustomRole.Vulture or CustomRole.Doomsayer => $" ({state.Progress}/{state.Uses})",
             CustomRole.Sheriff or CustomRole.Vigilante or CustomRole.Medic or CustomRole.Oracle
-                or CustomRole.Swapper or CustomRole.Veteran or CustomRole.Survivor => $" ({state.Uses})",
+                or CustomRole.Swapper or CustomRole.Veteran or CustomRole.Survivor or CustomRole.Guardian => $" ({state.Uses})",
             CustomRole.Arsonist => $" ({state.Marks.Count})",
             _ => "",
         };
-        return RoleCatalog.Colored(state.Role, label + extra);
+        var text = RoleCatalog.Colored(state.Role, label + extra);
+        if (RoleCatalog.ShowTasks.On && RoleCatalog.TeamOf(state.Role) == RoleTeam.Crew)
+        {
+            var (done, total) = Tasks(target);
+            if (total > 0) text += $" <#{(done >= total ? "66FF66" : "FFFF66")}>({done}/{total})</color>";
+        }
+        return text;
     }
 
     public static string DisplayNameFor(PlayerControl target, PlayerControl viewer)
@@ -308,11 +408,13 @@ internal static class Game
         if (viewerState == null || targetState == null) return name;
 
         var self = target.PlayerId == viewer.PlayerId;
+        var meeting = InMeeting;
+        if (meeting && RoleCatalog.ShowIds.On) name = $"<#AAAAAA>{target.PlayerId}</color> {name}";
         var mark = "";
-        if (!self)
+        if (!self && Modes.IsClassic)
         {
-            if (viewerState.Role == CustomRole.Executioner && viewerState.Target == target.PlayerId)
-                mark = RoleCatalog.Colored(CustomRole.Executioner, " (Target)");
+            if (viewerState.Role is CustomRole.Executioner or CustomRole.Bounty && viewerState.Target == target.PlayerId)
+                mark = RoleCatalog.Colored(viewerState.Role, " (Target)");
             else if (viewerState.Role == CustomRole.Arsonist && viewerState.Marks.Contains(target.PlayerId))
                 mark = RoleCatalog.Colored(CustomRole.Arsonist, " *");
             else if (viewerState.Role == CustomRole.Bodyguard && Guarding.TryGetValue(viewer.PlayerId, out var guarded) && guarded == target.PlayerId)
@@ -323,25 +425,63 @@ internal static class Game
 
         if (!CanSeeRole(target, viewer)) return name + mark;
 
-        var meeting = InMeeting;
+        var color = Modes.IsClassic ? RoleCatalog.ColorOf(targetState.Role) : Modes.PlayerColor(target);
         var size = meeting ? "1.4" : "1.7";
-        var text = $"<size={size}>{RoleLabel(target)}</size>\r\n{RoleCatalog.Colored(targetState.Role, name)}{mark}";
+        var text = $"<size={size}>{RoleLabel(target)}</size>\r\n{RoleCatalog.Paint(color, name)}{mark}";
 
-        if (self && !meeting && Time.time < InfoUntil && Net.Alive(target))
+        if (target.Data.IsDead && viewer.Data.IsDead && RoleCatalog.DeathReasons.On && targetState.DeathInfo.Length > 0)
+            text += $"\r\n<size=1.2><#BBBBBB>{targetState.DeathInfo}</color></size>";
+
+        if (!self || meeting || !Net.Alive(target)) return text;
+
+        if (Time.time < targetState.NoticeUntil)
+            text += $"\r\n<size=1.5><#FFFFFF>{targetState.Notice}</color></size>";
+
+        if (targetState.Role == CustomRole.Bounty && Opt(CustomRole.Bounty, "arrow").On && Net.Find(targetState.Target) is { } prey && Net.Alive(prey))
+            text += $"\r\n<size=1.6>{RoleCatalog.Colored(CustomRole.Bounty, $"{Arrow(target, prey)} {Net.Name(prey)}")}</size>";
+
+        if (!Modes.IsClassic)
         {
-            var team = RoleCatalog.TeamOf(targetState.Role);
-            var info = Wrap(RoleCatalog.Describe(targetState.Role), 48);
-            if (targetState.Role == CustomRole.Executioner && targetState.Target != byte.MaxValue)
-                info += $"\nYour target is {Net.Name(targetState.Target)}.";
-            var teamText = team switch
+            var alive = Net.AlivePlayers();
+            var status = Modes.Current switch
             {
-                RoleTeam.Impostor => "You are on the Impostor team",
-                RoleTeam.Neutral => "You are Neutral and play for yourself",
-                _ => "You are on the Crewmate team",
+                Mode.FreeForAll => $"{alive.Count} players left",
+                Mode.Infection => $"{alive.Count(p => Role(p) == CustomRole.Impostor)} infected, {alive.Count(p => Role(p) != CustomRole.Impostor)} survivors",
+                _ => "",
             };
-            text += $"\r\n<size=1.3>{RoleCatalog.Paint(RoleCatalog.TeamColor(team), teamText)}\n<#FFFFFF>{info}</color>";
+            if (status.Length > 0) text += $"\r\n<size=1.3><#FFFFFF>{status}</color></size>";
+        }
+
+        if (Time.time < InfoUntil)
+        {
+            string teamText;
+            string info;
+            Color teamColor;
+            if (Modes.IsClassic)
+            {
+                var team = RoleCatalog.TeamOf(targetState.Role);
+                info = Wrap(RoleCatalog.Describe(targetState.Role), 48);
+                if (targetState.Role is CustomRole.Executioner or CustomRole.Bounty && targetState.Target != byte.MaxValue)
+                    info += $"\nYour target is {Net.Name(targetState.Target)}.";
+                teamText = team switch
+                {
+                    RoleTeam.Impostor => "You are on the Impostor team",
+                    RoleTeam.Neutral => "You are Neutral and play for yourself",
+                    _ => "You are on the Crewmate team",
+                };
+                teamColor = RoleCatalog.TeamColor(team);
+            }
+            else
+            {
+                teamText = Modes.Name(Modes.Current);
+                teamColor = Modes.Color(Modes.Current);
+                info = Wrap(Modes.Describe(Modes.Current), 48);
+            }
+            text += $"\r\n<size=1.3>{RoleCatalog.Paint(teamColor, teamText)}\n<#FFFFFF>{info}</color>";
             if (RoleCatalog.ModNotice.On)
-                text += "\n<#FFD54A>Modded game: The Custom Roles. Type /cmd myrole in meetings.</color>";
+                text += Modes.IsClassic
+                    ? "\n<#FFD54A>Modded game: The Custom Roles. Type /cmd myrole in meetings.</color>"
+                    : "\n<#FFD54A>Modded game: The Custom Roles</color>";
             text += "</size>";
         }
         return text;
@@ -416,9 +556,10 @@ internal static class Game
     {
         var state = State(player.PlayerId);
         if (state == null) return "";
+        if (!Modes.IsClassic) return $"{Modes.Name(Modes.Current)}: {Modes.Describe(Modes.Current)}";
         var team = RoleCatalog.TeamName(RoleCatalog.TeamOf(state.Role));
         var text = $"You are the {RoleCatalog.NameOf(state.Role)} ({team}).\n{RoleCatalog.Describe(state.Role)}";
-        if (state.Role == CustomRole.Executioner && state.Target != byte.MaxValue)
+        if (state.Role is CustomRole.Executioner or CustomRole.Bounty && state.Target != byte.MaxValue)
             text += $"\nYour target is {Net.Name(state.Target)}.";
         return text;
     }
@@ -474,11 +615,23 @@ internal static class Game
             {
                 RecordDeath(victim!, Net.Find(blast.Killer));
                 Net.Kill(victim!, victim!);
+                if (Role(victim!) == CustomRole.Jinx)
+                {
+                    EndSolo(victim!);
+                    return;
+                }
             }
         }
 
         if (now < NextSample) return;
         NextSample = now + 0.5f;
+
+        if (now >= NextArrow && !RpcQueue.Busy)
+        {
+            NextArrow = now + 1f;
+            foreach (var hunter in Net.AlivePlayers())
+                if (Role(hunter) == CustomRole.Bounty && !hunter.AmOwner) SyncName(hunter, hunter, false);
+        }
 
         var alive = Net.AlivePlayers();
         foreach (var player in alive)
@@ -508,6 +661,13 @@ internal static class Game
     public static void RecordDeath(PlayerControl victim, PlayerControl? killer)
     {
         DeathsThisRound.Add($"{Net.Name(victim)} in {RoomOf(victim)}");
+        var victimState = State(victim.PlayerId);
+        if (victimState != null)
+        {
+            var byOther = killer != null && killer.PlayerId != victim.PlayerId;
+            victimState.Killer = byOther ? killer!.PlayerId : byte.MaxValue;
+            victimState.DeathInfo = byOther ? $"Killed by {Net.Name(killer!)}" : "Died";
+        }
         Later(0.5f, () => RefreshNames());
         if (killer != null && killer.PlayerId != victim.PlayerId)
         {
@@ -521,30 +681,58 @@ internal static class Game
         foreach (var player in Net.AlivePlayers())
         {
             var state = State(player.PlayerId);
+            if (state is { Role: CustomRole.Bounty })
+            {
+                if (!Net.Alive(Net.Find(state.Target)))
+                {
+                    InitState(player, CustomRole.Bounty);
+                    RefreshNames();
+                }
+                continue;
+            }
             if (state is not { Role: CustomRole.Executioner } || state.Target == byte.MaxValue) continue;
             if (state.Target == PendingExile) continue;
             if (Net.Alive(Net.Find(state.Target))) continue;
             if (Opt(CustomRole.Executioner, "jester").On)
             {
                 InitState(player, CustomRole.Jester);
-                RefreshNames();
+                Notify(player, "Your target died. You are now the Jester!");
             }
             else
             {
                 InitState(player, CustomRole.Executioner);
+                if (state.Target != byte.MaxValue) Notify(player, $"New target: {Net.Name(state.Target)}");
             }
+            RefreshNames();
         }
     }
 
     public static void OnTaskDone(PlayerControl player)
     {
         var state = State(player.PlayerId);
+        if (state == null) return;
+        Later(0.2f, () =>
+        {
+            if (player == null || player.Data == null) return;
+            if (state.Role == CustomRole.Sprinter && !state.Revealed && Net.Alive(player))
+            {
+                var (done, total) = Tasks(player);
+                if (total > 0 && done >= total)
+                {
+                    state.Revealed = true;
+                    ApplyView(player);
+                    Notify(player, "You now have a kill button!");
+                }
+            }
+            if (RoleCatalog.ShowTasks.On || !Modes.IsClassic) RefreshTarget(player);
+        });
         if (state is not { Role: CustomRole.Snitch, Revealed: false } || !Net.Alive(player)) return;
         var left = 0;
         foreach (var task in player.Data.Tasks)
             if (!task.Complete) left++;
         if (left > Opt(CustomRole.Snitch, "tasksLeft").Int) return;
         state.Revealed = true;
+        Notify(player, "The enemies are revealed!");
         RefreshNames();
     }
 
@@ -561,6 +749,7 @@ internal static class Game
     public static void OnMeetingStart()
     {
         InMeeting = true;
+        VoteDone = false;
         Blasts.Clear();
         Swap = null;
         PendingExile = byte.MaxValue;
@@ -611,6 +800,8 @@ internal static class Game
 
     public static void AfterExile()
     {
+        if (PendingExile != byte.MaxValue && State(PendingExile) is { } exiledState)
+            exiledState.DeathInfo = "Voted out";
         if (EjectionText.Length > 0 && PendingExile != byte.MaxValue)
         {
             var exiled = Net.Find(PendingExile);
@@ -641,15 +832,54 @@ internal static class Game
         CheckExecutioners();
         CheckEnd();
         if (Ended) return;
+        RestoreBlackout();
         ApplyViews();
+        if (RoleCatalog.RandomSpawn.On) Later(1f, ScatterPlayers);
         Later(1f, () => RefreshNames(true));
         Later(3f, () => RefreshNames(true));
+    }
+
+    public static void GuardBlackout()
+    {
+        BlackoutFix.Clear();
+        var survivors = Net.AlivePlayers().Where(p => p.PlayerId != PendingExile).ToList();
+        if (survivors.Count < 3) return;
+        var impostors = survivors.Count(p => RoleManager.IsImpostorRole(p.Data.RoleType));
+        foreach (var viewer in survivors)
+        {
+            if (viewer.AmOwner) continue;
+            var desync = HasDesyncKill(viewer);
+            var seen = desync ? 1 : impostors;
+            if (seen > 0 && seen < survivors.Count - seen) continue;
+            var dummy = desync ? viewer : survivors.First(p => p.PlayerId != viewer.PlayerId);
+            BlackoutFix[viewer.PlayerId] = dummy.PlayerId;
+            foreach (var other in survivors)
+                Net.SetRoleFor(other, other.PlayerId == dummy.PlayerId ? RoleTypes.Impostor : RoleTypes.Crewmate, viewer);
+        }
+        RpcQueue.FlushNow();
+    }
+
+    private static void RestoreBlackout()
+    {
+        foreach (var pair in BlackoutFix)
+        {
+            var viewer = Net.Find(pair.Key);
+            if (viewer == null || viewer.Data == null || viewer.Data.Disconnected) continue;
+            foreach (var other in Net.AlivePlayers())
+                Net.SetRoleFor(other, other.Data.RoleType, viewer);
+        }
+        BlackoutFix.Clear();
     }
 
     public static void CheckEnd()
     {
         if (!Active || Ended || !Started || InMeeting || ExileWinner != byte.MaxValue || MeetingHud.Instance != null || ExileController.Instance != null) return;
         if (ShipStatus.Instance == null || GameData.Instance == null) return;
+        if (!Modes.IsClassic)
+        {
+            Modes.CheckEnd();
+            return;
+        }
 
         if (GameData.Instance.TotalTasks > 0 && GameData.Instance.CompletedTasks >= GameData.Instance.TotalTasks)
         {
@@ -722,14 +952,28 @@ internal static class Game
             $"{Net.Name(winner)} wins as the {name}!", $"The {name} wins!", RoleCatalog.ColorOf(role), true);
     }
 
+    public static void EndMode(PlayerControl winner)
+    {
+        var mode = Modes.Name(Modes.Current);
+        Finish(new HashSet<byte> { winner.PlayerId }, GameOverReason.ImpostorsByKill,
+            $"{Net.Name(winner)} wins {mode}!", $"{Net.Name(winner)} wins!", Modes.Color(Modes.Current), true);
+    }
+
+    public static void EndModeTeam(RoleTeam team, GameOverReason reason, string label)
+    {
+        var winners = Net.Players().Where(p => Team(p.PlayerId) == team).Select(p => p.PlayerId).ToHashSet();
+        Finish(winners, reason, label, label, Modes.Color(Modes.Current), false);
+    }
+
     private static void Finish(HashSet<byte> winners, GameOverReason reason, string text, string headline, Color color, bool solo)
     {
         if (Ended) return;
         foreach (var player in Net.AlivePlayers())
         {
-            if (Role(player) != CustomRole.Survivor || winners.Contains(player.PlayerId)) continue;
+            var extra = Role(player);
+            if (extra is not (CustomRole.Survivor or CustomRole.Opportunist) || winners.Contains(player.PlayerId)) continue;
             winners.Add(player.PlayerId);
-            text += $" {Net.Name(player)} also wins as the Survivor.";
+            text += $" {Net.Name(player)} also wins as the {RoleCatalog.NameOf(extra)}.";
         }
 
         var players = Net.Players();
@@ -746,7 +990,13 @@ internal static class Game
         LastResult = text;
         LastWinner = headline;
         LastColor = color;
-        LastSummary = string.Join("\n", players.Select(p => $"{Net.Name(p)}: {RoleCatalog.NameOf(Role(p))}"));
+        LastSummary = string.Join("\n", players.Select(p =>
+        {
+            var st = State(p.PlayerId);
+            var role = Modes.IsClassic ? RoleCatalog.NameOf(Role(p)) : Modes.Current == Mode.FreeForAll ? $"{st?.Progress ?? 0} kills" : Modes.Current == Mode.TaskRace ? $"tasks {TaskText(p)}" : Role(p) == CustomRole.Impostor ? "Infected" : "Survivor";
+            var death = st != null && st.DeathInfo.Length > 0 ? $" ({st.DeathInfo})" : "";
+            return $"{Net.Name(p)}: {role}{death}";
+        }));
         LastRoles.Clear();
         foreach (var p in players) LastRoles.Add((Net.Name(p), Role(p), winners.Contains(p.PlayerId)));
         GameManager.Instance.ShouldCheckForGameEnd = false;
@@ -760,7 +1010,7 @@ internal static class Game
                 Net.SetNameFor(viewer, banner, viewer);
                 foreach (var other in players)
                     if (other.PlayerId != viewer.PlayerId)
-                        Net.SetNameFor(other, $"<size=1.7>{RoleCatalog.Colored(Role(other))}</size>\r\n{Net.Name(other)}", viewer);
+                        Net.SetNameFor(other, $"<size=1.7>{EndLabel(other)}</size>\r\n{Net.Name(other)}", viewer);
             }
         }
         RpcQueue.FlushNow();
@@ -781,13 +1031,15 @@ internal static class Game
         {
             var role = Role(player);
             var name = Net.Name(player);
-            endNames[player.PlayerId] = solo && winners.Contains(player.PlayerId)
+            endNames[player.PlayerId] = !Modes.IsClassic ? $"{name}\n{EndLabel(player)}" : solo && winners.Contains(player.PlayerId)
                 ? $"{name}\n{RoleCatalog.Colored(role, RoleCatalog.NameOf(role) + " wins!")}"
                 : $"{name}\n{RoleCatalog.Colored(role)}";
         }
 
         EndQueue.Start(revive, ghosts, endNames, reason, solo || announce ? 3.5f : 2f);
     }
+
+    private static string EndLabel(PlayerControl player) => Modes.IsClassic ? RoleCatalog.Colored(Role(player)) : Modes.Label(player);
 }
 
 internal static class EndQueue

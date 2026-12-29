@@ -67,6 +67,7 @@ internal static class DisconnectPatch
 {
     public static void Postfix() => Guard.Run("Disconnect", () =>
     {
+        Modes.Restore();
         Game.Reset();
         RpcQueue.Clear();
         ChatQueue.Clear();
@@ -80,7 +81,7 @@ internal static class VanillaRoles
     public static bool Pending = true;
     public static int LobbyId = int.MinValue;
 
-    private static readonly RoleTypes[] Roles =
+    public static readonly RoleTypes[] Roles =
     {
         RoleTypes.GuardianAngel, RoleTypes.Scientist, RoleTypes.Engineer, RoleTypes.Shapeshifter,
         RoleTypes.Noisemaker, RoleTypes.Phantom, RoleTypes.Tracker, RoleTypes.Detective,
@@ -108,6 +109,7 @@ internal static class LobbyStartPatch
     {
         Guard.Run("LobbyStart", () =>
         {
+            Modes.Restore();
             Game.Reset();
             LobbyMessages.At = Time.time + 4f;
         });
@@ -117,6 +119,13 @@ internal static class LobbyStartPatch
 internal static class LobbyMessages
 {
     public const string Notice = "You are in a modded game running The Custom Roles. You will get a custom role when the game starts, and it will show above your name. Type /cmd myrole during a meeting to see your role privately.";
+
+    private static string Greeting()
+    {
+        var mode = Modes.Selected;
+        if (mode == Mode.Classic) return Notice;
+        return $"You are in a modded game running The Custom Roles. Game mode: {Modes.Name(mode)}. {Modes.Describe(mode)}";
+    }
 
     public static float At;
     public static float NextCheck;
@@ -155,7 +164,7 @@ internal static class LobbyMessages
                     if (clean.Trim().Length > 0) Net.SetNameGlobal(player, clean.Trim());
                 }
             }
-            if (RoleCatalog.ModNotice.On) Net.Broadcast(Notice, "<#FFD54A>Modded game: The Custom Roles</color>");
+            if (RoleCatalog.ModNotice.On) Net.Broadcast(Greeting(), "<#FFD54A>Modded game: The Custom Roles</color>");
 
             if (Game.LastResult.Length > 0)
             {
@@ -164,6 +173,8 @@ internal static class LobbyMessages
                     Net.Broadcast("Last game: " + Game.LastResult, RoleCatalog.Paint(Game.LastColor, Game.LastWinner));
                     Net.Broadcast(Game.LastSummary, "<#FFD54A>Last game's roles</color>");
                 }
+                Game.PreviousResult = Game.LastResult;
+                Game.PreviousSummary = Game.LastSummary;
                 Game.LastResult = "";
                 Game.LastSummary = "";
             }
@@ -183,7 +194,7 @@ internal static class LobbyMessages
             if (Time.time - since < 3f) continue;
             Waiting.Remove(player.OwnerId);
             Greeted.Add(player.OwnerId);
-            if (RoleCatalog.ModNotice.On) Net.Whisper(player, Notice, "<#FFD54A>Modded game: The Custom Roles</color>");
+            if (RoleCatalog.ModNotice.On) Net.Whisper(player, Greeting(), "<#FFD54A>Modded game: The Custom Roles</color>");
         }
     }
 }
@@ -292,7 +303,11 @@ internal static class TickPatch
             {
                 if (!Game.Started) Visuals.UpdateIntro();
                 Game.Tick();
-                if (Game.Started) HostKill.Update();
+                if (Game.Started)
+                {
+                    HostKill.Update();
+                    Visuals.UpdateBanner();
+                }
             }
         }
         catch (Exception ex)
@@ -309,7 +324,7 @@ internal static class HostKill
     public static void Update()
     {
         var local = PlayerControl.LocalPlayer;
-        if (!Net.Alive(local) || !Game.HasDesyncKill(Game.Role(local))) return;
+        if (!Net.Alive(local) || !Game.HasDesyncKill(local)) return;
         if (!HudManager.InstanceExists || HudManager.Instance.KillButton == null) return;
         if (Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null || IntroCutscene.Instance != null) return;
 
@@ -347,7 +362,7 @@ internal static class KillTargetPatch
     public static bool Prefix()
     {
         if (!Guard.Live || PlayerControl.LocalPlayer == null) return true;
-        return !Game.HasDesyncKill(Game.Role(PlayerControl.LocalPlayer));
+        return !Game.HasDesyncKill(PlayerControl.LocalPlayer);
     }
 }
 
@@ -357,7 +372,7 @@ internal static class KillClickPatch
     public static bool Prefix(KillButton __instance)
     {
         var local = PlayerControl.LocalPlayer;
-        if (!Guard.Live || local == null || !Game.HasDesyncKill(Game.Role(local))) return true;
+        if (!Guard.Live || local == null || !Game.HasDesyncKill(local)) return true;
         Guard.Run("KillClick", () =>
         {
             if (!__instance.isActiveAndEnabled || __instance.currentTarget == null || __instance.isCoolingDown) return;
@@ -436,21 +451,46 @@ internal static class Combat
     public static void Attempt(PlayerControl killer, PlayerControl target)
     {
         if (!Net.Alive(killer) || !Net.Alive(target) || killer.PlayerId == target.PlayerId) return;
-        if (Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null || IntroCutscene.Instance != null) return;
+        if (!Game.Started || Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null || IntroCutscene.Instance != null) return;
+        if (target.inVent || target.inMovingPlat || target.onLadder || killer.inVent) return;
 
         var k = Game.State(killer.PlayerId);
         var t = Game.State(target.PlayerId);
-        if (k == null || t == null || !Game.CanKill(k.Role)) return;
+        if (k == null || t == null || !Game.CanKill(killer)) return;
+
+        var range = GameManager.Instance.LogicOptions.GetKillDistance();
+        if (Vector2.Distance(killer.GetTruePosition(), target.GetTruePosition()) > range + 1.5f) return;
+        if (Time.time - k.LastAttack < 1f) return;
+        k.LastAttack = Time.time;
+
+        if (!Modes.IsClassic)
+        {
+            Modes.Attack(killer, target);
+            return;
+        }
 
         var kTeam = RoleCatalog.TeamOf(k.Role);
         var tTeam = RoleCatalog.TeamOf(t.Role);
         if (kTeam == RoleTeam.Impostor && tTeam == RoleTeam.Impostor) return;
 
-        if (k.Role is CustomRole.Sheriff or CustomRole.Vigilante)
+        if (k.Role == CustomRole.Bounty)
+        {
+            if (target.PlayerId != k.Target)
+            {
+                Kill(killer, killer);
+                return;
+            }
+            Kill(killer, target);
+            Game.EndSolo(killer);
+            return;
+        }
+
+        if (k.Role is CustomRole.Sheriff or CustomRole.Vigilante or CustomRole.Sprinter)
         {
             if (k.Uses <= 0)
             {
                 Net.Block(killer, target);
+                Game.Notify(killer, "You have no shots left.");
                 return;
             }
             k.Uses--;
@@ -470,19 +510,24 @@ internal static class Combat
         {
             t.Uses--;
             Kill(target, killer);
+            Game.Notify(target, "Your alert stopped an attacker!");
             return;
         }
 
-        if (t.Role == CustomRole.Survivor && t.Uses > 0)
+        if (t.Role is CustomRole.Survivor or CustomRole.Opportunist or CustomRole.Guardian && t.Uses > 0)
         {
             t.Uses--;
             Net.Block(killer, target);
+            Game.Notify(target, "Your shield blocked an attack!");
+            Game.Notify(killer, "Your attack was blocked!");
             return;
         }
 
         if (!miner && Game.Shielded.Remove(target.PlayerId))
         {
             Net.Block(killer, target);
+            Game.Notify(target, "A Medic shield saved you!");
+            Game.Notify(killer, "Your attack was blocked!");
             return;
         }
 
@@ -495,6 +540,14 @@ internal static class Combat
             Kill(guard, guard);
             if (Game.Opt(CustomRole.Bodyguard, "killAttacker").On) Kill(guard, killer);
             else Net.Block(killer, target);
+            Game.Notify(target, "A Bodyguard saved you!");
+            return;
+        }
+
+        if (t.Role == CustomRole.Jinx)
+        {
+            Kill(killer, target);
+            Game.EndSolo(target);
             return;
         }
 
@@ -509,7 +562,27 @@ internal static class Combat
             return;
         }
 
+        if (k.Role == CustomRole.Vampire)
+        {
+            if (Game.Blasts.Any(b => b.Victim == target.PlayerId)) return;
+            Game.Blasts.Add((target.PlayerId, killer.PlayerId, Time.time + Game.Opt(CustomRole.Vampire, "delay").Value));
+            Net.Block(killer, killer);
+            Game.Notify(killer, $"You bit {Net.Name(target)}.");
+            return;
+        }
+
         Kill(killer, target);
+
+        if (k.Role == CustomRole.Warper && k.Uses > 0 && ShipStatus.Instance != null && ShipStatus.Instance.AllVents.Length > 0)
+        {
+            k.Uses--;
+            var vents = ShipStatus.Instance.AllVents;
+            Vector2 spot = vents[UnityEngine.Random.Range(0, vents.Length)].transform.position;
+            Game.Later(0.6f, () =>
+            {
+                if (Net.Alive(killer) && !killer.inVent && !Game.InMeeting && killer.NetTransform != null) killer.NetTransform.RpcSnapTo(spot);
+            });
+        }
 
         if (k.Role == CustomRole.Janitor && k.Uses > 0)
         {
@@ -546,6 +619,8 @@ internal static class ReportPatch
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target) => Guard.Check("Report", () =>
     {
         if (!Guard.Live) return true;
+        if (!Modes.HasMeetings || !Game.Started || !Net.Alive(__instance)) return false;
+        if (Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null) return false;
         if (target == null)
         {
             Game.PrepareMeeting();
@@ -560,6 +635,17 @@ internal static class ReportPatch
             if (state.Progress >= state.Uses) Game.EndSolo(__instance);
             else Game.RefreshTarget(__instance);
             return false;
+        }
+        if (state is { Role: CustomRole.Detective } && Game.State(target.PlayerId) is { } victim && victim.Killer != byte.MaxValue)
+        {
+            var killer = Net.Find(victim.Killer);
+            if (killer != null && killer.Data != null)
+            {
+                var clue = $"Clue: the killer is the {RoleCatalog.NameOf(Game.Role(killer))}.";
+                if (Game.Opt(CustomRole.Detective, "room").On) clue += $" They were last seen in {Game.RoomOf(killer)}.";
+                var reporter = __instance;
+                Game.Later(3.5f, () => { if (MeetingHud.Instance != null) Net.Whisper(reporter, clue); });
+            }
         }
         Game.PrepareMeeting();
         return true;
@@ -576,7 +662,7 @@ internal static class VentPatch
         if (state == null) return;
         var allowed = state.Role switch
         {
-            CustomRole.Sheriff or CustomRole.Vigilante => false,
+            CustomRole.Sheriff or CustomRole.Vigilante or CustomRole.Sprinter or CustomRole.Bounty => false,
             CustomRole.SerialKiller => Game.Opt(CustomRole.SerialKiller, "vent").On,
             CustomRole.Tinkerer => state.RoundUses-- > 0,
             _ => true,
@@ -590,6 +676,7 @@ internal static class Sabotage
     public static bool Allowed(SystemTypes type, PlayerControl player)
     {
         if (!Guard.Live || type != SystemTypes.Sabotage || player == null) return true;
+        if (!Modes.IsClassic) return false;
         return Game.Team(player.PlayerId) == RoleTeam.Impostor;
     }
 }
@@ -664,6 +751,7 @@ internal static class VotePatch
     public static bool Prefix(MeetingHud __instance)
     {
         if (!Guard.Live) return true;
+        if (Game.VoteDone) return false;
         try
         {
             foreach (var area in __instance.playerStates)
@@ -680,6 +768,7 @@ internal static class VotePatch
                 if (area == null) continue;
                 var voter = area.PlayerId.Value;
                 var vote = area.VotedForId.Value;
+                if (vote < PlayerVoteArea.DeadVote && !Net.Alive(Net.Find(vote))) vote = PlayerVoteArea.SkippedVote;
                 if (Game.Swap is { } swap)
                 {
                     if (vote == swap.A) vote = swap.B;
@@ -727,6 +816,7 @@ internal static class VotePatch
                 exiled = null;
             }
 
+            Game.VoteDone = true;
             Game.PendingExile = exiled != null ? exiled.PlayerId : byte.MaxValue;
             if (exiled != null) OnExiled(exiled.PlayerId);
             __instance.RpcVotingComplete(new Il2CppStructArray<MeetingHud.VoterState>(states.ToArray()), exiled, tie, overruled, nonce);
@@ -801,6 +891,7 @@ internal static class MeetingEndPatch
     {
         if (!Guard.Live) return;
         Game.OnMeetingEnd();
+        if (Game.ExileWinner == byte.MaxValue) Game.GuardBlackout();
         Game.Later(1f, WaitForExile);
     });
 
@@ -834,7 +925,7 @@ internal static class SabotageEndPatch
     public static bool Prefix() => Guard.Check("SabotageEnd", () =>
     {
         if (!Game.Active || !Net.IsHost) return true;
-        Game.EndTeam(RoleTeam.Impostor, GameOverReason.ImpostorsBySabotage);
+        if (Modes.IsClassic) Game.EndTeam(RoleTeam.Impostor, GameOverReason.ImpostorsBySabotage);
         return false;
     });
 }
@@ -866,6 +957,7 @@ internal static class GameEndPatch
     {
         Game.Active = false;
         Game.Ended = true;
+        Visuals.ClearBanner();
         Game.Scheduled.Clear();
         RpcQueue.Clear();
         ChatQueue.Clear();

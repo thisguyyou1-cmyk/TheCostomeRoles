@@ -54,6 +54,8 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           {
+            echo "## Patch notes"
+            awk -v v="## $VERSION" '$0==v{f=1;next} f&&/^## /{exit} f' CHANGELOG.md
             echo "## Install"
             echo
             echo "Only the lobby host needs to install this mod."
@@ -64,10 +66,6 @@ jobs:
             echo "4. Start Among Us. The first launch can take a minute."
             echo
             echo "To update an existing install, download \`TheCustomRoles.dll\` and replace \`BepInEx/plugins/TheCustomRoles.dll\`."
-            echo
-            echo "## Changes"
-            echo
-            awk -v v="## $VERSION" '$0==v{f=1;next} f&&/^## /{exit} f' CHANGELOG.md
           } > notes.md
           gh release create "v$VERSION" dist/TheCustomRoles-BepInEx-win-x64.zip dist/TheCustomRoles.dll \
             --target "$GITHUB_SHA" --title "The Custom Roles $VERSION" --notes-file notes.md

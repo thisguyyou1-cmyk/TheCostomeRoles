@@ -275,6 +275,20 @@ internal static class RoleMenu
             general.OnClick = new Button.ButtonClickedEvent();
             general.OnClick.AddListener((Action)(() => Guard.Run("GeneralTab", ShowGeneral)));
             TeamTabs.Add(general);
+
+            var modes = Object.Instantiate(menu.AllButton, Vector3.zero, Quaternion.identity, menu.roleSettingsTabParent);
+            modes.name = "ModdedTab_Modes";
+            modes.transform.localPosition = new Vector3(x + 0.762f, 2.275f, -2f);
+            var mChild = modes.transform.Find("Text");
+            var mLabel = mChild != null ? mChild.GetComponent<TextMeshPro>() : modes.GetComponentInChildren<TextMeshPro>(true);
+            if (mLabel != null)
+            {
+                Untranslate(mLabel);
+                mLabel.text = "<size=36%>MODE</size>";
+            }
+            modes.OnClick = new Button.ButtonClickedEvent();
+            modes.OnClick.AddListener((Action)(() => Guard.Run("ModesTab", ShowModes)));
+            TeamTabs.Add(modes);
         }
         foreach (var tab in TeamTabs) tab.gameObject.SetActive(true);
     }
@@ -373,6 +387,9 @@ internal static class RoleMenu
 
     private static void ShowGeneral() =>
         ShowDetail("THE CUSTOM ROLES", "General settings for the mod.", new Color(1f, 0.78f, 0.25f), RoleCatalog.Global);
+
+    private static void ShowModes() =>
+        ShowDetail("GAME MODES", "Pick a game mode and a map. Dleks is the hidden flipped version of The Skeld.", new Color(0.75f, 0.45f, 1f), RoleCatalog.Modes);
 
     private static void ShowDetail(string title, string description, Color color, RoleOption[] options)
     {
@@ -525,7 +542,7 @@ internal static class RoleMenu
         number.Value = option.Value;
         number.oldValue = option.Value;
         number.TitleText.text = option.Title;
-        number.ValueText.text = option.Display();
+        number.ValueText.text = option.Choices != null ? $"<size=60%>{option.Display()}</size>" : option.Display();
         number.PlusBtn.SetInteractable(true);
         number.MinusBtn.SetInteractable(true);
     }

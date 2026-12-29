@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.0
+
+### New
+- Four new game modes: Free For All, Task Race, Infection, and Chaos.
+- Map options: Random map, map Rotation, and Dleks, the hidden flipped version of The Skeld.
+- Eight new roles: Guardian, Detective, Sprinter, Vampire, Warper, Jinx, Opportunist, and Bounty Hunter.
+- Task progress is shown next to your role, and player numbers are shown in meetings.
+- Dead players can see who killed whom.
+- Short messages above your head tell you when a shield saves you or your role changes.
+- A host info banner shows the game mode, how many players are alive, and your role.
+- Optional random spawn points.
+- New commands: `/cmd r Role`, `/cmd last`, and `/cmd mode`.
+
+### Fixed
+- Kills are now checked for range and can't happen twice in a row instantly.
+- Fixed a possible black screen after meetings when no Impostor was left.
+- Votes for players who left the game are now ignored.
+- Meetings can no longer be started twice or by dead players.
+- Executioners now get told when their target changes.
+
 ## 1.4.0
 
 - Removed the fireworks background behind the lobby dropship.

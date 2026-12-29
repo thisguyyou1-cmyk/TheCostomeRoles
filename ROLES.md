@@ -1,6 +1,6 @@
 # Roles
 
-The Custom Roles adds 29 roles. Every role can be turned on or off and customized in the **Modded Roles** menu.
+The Custom Roles adds 37 roles. Every role can be turned on or off and customized in the **Modded Roles** menu.
 
 Ability commands are used during meetings. Start each command with `/cmd` so only the host sees it. You can use a player's name or their number from `/cmd id`.
 
@@ -25,6 +25,9 @@ Crewmate roles win by finishing tasks or voting out the threats.
 | Politician | Votes against you are reduced. |
 | Bloodhound | In a meeting, type /cmd track Name to learn the last rooms that player visited. |
 | Lookout | In a meeting, type /cmd watch to list the players who came near you this round. |
+| Guardian | You have a shield that blocks the first attack on you. |
+| Detective | Report a body to learn one clue about the killer. |
+| Sprinter | Finish your tasks to get a kill button with one shot. A wrong shot kills you. |
 
 ## Impostor roles
 
@@ -38,6 +41,8 @@ Impostor roles win by killing the crew or sabotaging the ship.
 | Consigliere | In a meeting, type /cmd check Name to learn that player's exact role. |
 | Escapist | You escape being voted out. |
 | Miner | Your kills go through Medic shields. |
+| Vampire | Your bite kills the victim a few seconds later, so you can walk away. |
+| Warper | After you kill someone, you teleport to a random vent. |
 
 ## Neutral roles
 
@@ -53,3 +58,6 @@ Neutral roles play for themselves and each has its own way to win.
 | Vulture | Report bodies to eat them. Eat enough bodies to win. |
 | Serial Killer | You have a kill button. Win by being the last player standing. |
 | Doomsayer | In meetings, type /cmd guess Name Role. Guess enough roles to win. |
+| Jinx | Win if someone kills you. |
+| Opportunist | Win with whoever wins, as long as you are alive at the end. |
+| Bounty Hunter | You have a kill button. Kill your marked target to win. Killing anyone else kills you. |

@@ -32,6 +32,30 @@ internal static class Visuals
         var state = Game.State(local.PlayerId);
         if (state == null) return;
 
+        if (!Modes.IsClassic)
+        {
+            var modeColor = Modes.Color(Modes.Current);
+            var modeName = Modes.Name(Modes.Current);
+            var modeInfo = Modes.Describe(Modes.Current);
+            if (intro.TeamTitle != null && intro.TeamTitle.gameObject.activeInHierarchy)
+            {
+                SetText(intro.TeamTitle, modeName, modeColor);
+                if (intro.BackgroundBar != null) intro.BackgroundBar.material.color = modeColor;
+                if (intro.ImpostorText != null)
+                {
+                    intro.ImpostorText.gameObject.SetActive(true);
+                    SetText(intro.ImpostorText, modeInfo, Color.white);
+                }
+            }
+            if (intro.RoleText != null && intro.RoleText.gameObject.activeInHierarchy)
+            {
+                if (intro.YouAreText != null) intro.YouAreText.color = modeColor;
+                SetText(intro.RoleText, Modes.Label(local), Color.white);
+                SetText(intro.RoleBlurbText, $"<size=80%>{modeInfo}</size>", modeColor);
+            }
+            return;
+        }
+
         var role = state.Role;
         var team = RoleCatalog.TeamOf(role);
         var color = RoleCatalog.ColorOf(role);
@@ -65,7 +89,7 @@ internal static class Visuals
             if (intro.YouAreText != null) intro.YouAreText.color = color;
             SetText(intro.RoleText, RoleCatalog.NameOf(role), color);
             var blurb = RoleCatalog.Describe(role);
-            if (role == CustomRole.Executioner && state.Target != byte.MaxValue)
+            if (role is CustomRole.Executioner or CustomRole.Bounty && state.Target != byte.MaxValue)
                 blurb += $" Your target is {Net.Name(state.Target)}.";
             SetText(intro.RoleBlurbText, $"<size=80%>{blurb}</size>", color);
         }
@@ -79,7 +103,11 @@ internal static class Visuals
         {
             if (area == null || area.NameText == null) continue;
             var target = Net.Find(area.PlayerId.Value);
-            if (target == null || !Game.CanSeeRole(target, local)) continue;
+            if (target == null) continue;
+            if (RoleCatalog.ShowIds.On) area.NameText.text = $"<#AAAAAA>{target.PlayerId}</color> {Net.Name(target)}";
+            var old = area.NameText.transform.Find("ModdedRoleLabel");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            if (!Game.CanSeeRole(target, local)) continue;
             var label = Object.Instantiate(area.NameText, area.NameText.transform, true);
             Untranslate(label);
             label.name = "ModdedRoleLabel";
@@ -90,6 +118,46 @@ internal static class Visuals
             label.color = Color.white;
             area.NameText.color = RoleCatalog.ColorOf(Game.Role(target));
         }
+    }
+
+    private static TextMeshPro? banner;
+    private static float nextBanner;
+
+    public static void UpdateBanner()
+    {
+        if (!RoleCatalog.HostBanner.On)
+        {
+            ClearBanner();
+            return;
+        }
+        if (Time.time < nextBanner) return;
+        nextBanner = Time.time + 0.5f;
+        if (!HudManager.InstanceExists) return;
+        if (banner == null)
+        {
+            var go = new GameObject("CustomRolesBanner");
+            go.layer = HudManager.Instance.gameObject.layer;
+            go.transform.SetParent(HudManager.Instance.transform, false);
+            go.transform.localPosition = new Vector3(0f, 2.65f, -50f);
+            banner = go.AddComponent<TextMeshPro>();
+            banner.alignment = TextAlignmentOptions.Center;
+            banner.fontSize = 1.8f;
+            banner.enableWordWrapping = false;
+            banner.outlineColor = new Color32(0, 0, 0, 255);
+            banner.outlineWidth = 0.2f;
+            banner.color = Color.white;
+        }
+        banner.gameObject.SetActive(!Game.InMeeting && MeetingHud.Instance == null && ExileController.Instance == null);
+        var alive = Net.AlivePlayers().Count;
+        var local = PlayerControl.LocalPlayer;
+        var mine = local != null && Game.State(local.PlayerId) != null ? $"  |  {Game.RoleLabel(local)}" : "";
+        banner.text = $"{RoleCatalog.Paint(Modes.Color(Modes.Current), Modes.Name(Modes.Current))}  |  {alive} alive{mine}";
+    }
+
+    public static void ClearBanner()
+    {
+        if (banner != null) Object.Destroy(banner.gameObject);
+        banner = null;
     }
 }
 
@@ -107,6 +175,13 @@ internal static class TaskPanelPatch
         var vanilla = local.Data.Role;
         if (vanilla != null && TranslationController.Instance != null)
             taskList = taskList.Replace($"\n{vanilla.NiceName} {TranslationController.Instance.GetString(StringNames.RoleHint)}\n{vanilla.BlurbMed}", string.Empty);
+
+        if (!Modes.IsClassic)
+        {
+            var modeHeader = $"{RoleCatalog.Paint(Modes.Color(Modes.Current), Modes.Name(Modes.Current))}\n<size=80%>{Modes.Describe(Modes.Current)}</size>\n";
+            __instance.taskText.text = Modes.Current == Mode.FreeForAll ? modeHeader : modeHeader + taskList;
+            return;
+        }
 
         var team = RoleCatalog.TeamOf(state.Role);
         var header = $"{RoleCatalog.Colored(state.Role, RoleCatalog.NameOf(state.Role))} ({RoleCatalog.Paint(RoleCatalog.TeamColor(team), RoleCatalog.TeamName(team))})\n<size=80%>{RoleCatalog.Describe(state.Role)}</size>\n";
@@ -134,7 +209,7 @@ internal static class EndScreenPatch
         label.color = color;
 
         var camera = Camera.main;
-        if (camera == null || Game.LastRoles.Count == 0) return;
+        if (camera == null || Game.LastRoles.Count == 0 || !Modes.IsClassic) return;
         var summary = Object.Instantiate(__instance.WinText, __instance.WinText.transform.parent);
         Visuals.Untranslate(summary);
         var corner = camera.ViewportToWorldPoint(new Vector3(0f, 1f, camera.nearClipPlane));
@@ -155,6 +230,7 @@ internal static class HomeScreenPatch
     private static Sprite? sprite;
     public static bool Revealed;
     public static float RevealAt;
+    public static TextMeshPro? Greeting;
 
     public static void Postfix(MainMenuManager __instance) => Guard.Run("HomeScreen", () =>
     {
@@ -196,6 +272,7 @@ internal static class HomeScreenPatch
         text.fontWeight = FontWeight.Black;
         text.text = "<b><#FFD54A>Happy New Year!</color> <#FFFFFF>from The Custom Roles</color></b>";
 
+        Greeting = text;
         var vanilla = GameObject.Find("BackgroundTexture");
         if (vanilla != null && Revealed) vanilla.SetActive(false);
         RevealAt = Time.time + 4f;
@@ -227,6 +304,11 @@ internal static class HomeScreenRevealPatch
 {
     public static void Postfix()
     {
+        if (HomeScreenPatch.Greeting != null)
+        {
+            var pulse = 1f + Mathf.Sin(Time.time * 2f) * 0.04f;
+            HomeScreenPatch.Greeting.transform.localScale = new Vector3(pulse, pulse, 1f);
+        }
         if (HomeScreenPatch.Revealed || !RoleCatalog.MenuBackground.On || Time.time < HomeScreenPatch.RevealAt) return;
         var vanilla = GameObject.Find("BackgroundTexture");
         if (vanilla == null) return;

@@ -43,6 +43,14 @@ internal enum CustomRole
     Vulture,
     SerialKiller,
     Doomsayer,
+    Guardian,
+    Detective,
+    Sprinter,
+    Vampire,
+    Warper,
+    Jinx,
+    Opportunist,
+    Bounty,
 }
 
 internal sealed class RoleOption
@@ -56,6 +64,7 @@ internal sealed class RoleOption
     public float Step { get; }
     public string Suffix { get; }
     public ConfigEntry<float>? Entry;
+    public string[]? Choices;
 
     private RoleOption(string key, string title, bool toggle, float def, float min, float max, float step, string suffix)
     {
@@ -75,6 +84,9 @@ internal sealed class RoleOption
     public static RoleOption Toggle(string key, string title, bool def) =>
         new(key, title, true, def ? 1f : 0f, 0f, 1f, 1f, "");
 
+    public static RoleOption Choice(string key, string title, int def, params string[] choices) =>
+        new(key, title, false, def, 0f, choices.Length - 1, 1f, "") { Choices = choices };
+
     public float Value
     {
         get => Entry == null ? Default : Math.Clamp(Entry.Value, Min, Max);
@@ -87,7 +99,8 @@ internal sealed class RoleOption
     public string Display()
     {
         if (IsToggle) return On ? "On" : "Off";
-        var text = Math.Abs(Step - Mathf.Round(Step)) < 0.001f ? Int.ToString() : Value.ToString("0.0");
+        if (Choices != null) return Choices[Int];
+        var text = Math.Abs(Step - Mathf.Round(Step)) < 0.001f ? Int.ToString() : Value.ToString("0.0#");
         return text + Suffix;
     }
 }
@@ -192,6 +205,16 @@ internal static class RoleCatalog
             "In a meeting, type /cmd watch to list the players who came near you this round.",
             N("range", "Watch range", 2.5f, 1f, 5f, 0.5f)),
 
+        R(CustomRole.Guardian, "Guardian", RoleTeam.Crew, 0x7FB3FF,
+            "You have a shield that blocks the first attack on you.",
+            N("shields", "Shields per game", 1, 1, 3, 1)),
+        R(CustomRole.Detective, "Detective", RoleTeam.Crew, 0xC0A080,
+            "Report a body to learn one clue about the killer.",
+            T("room", "Also learn where the killer is", false)),
+        R(CustomRole.Sprinter, "Sprinter", RoleTeam.Crew, 0x40E0D0,
+            "Finish your tasks to get a kill button with one shot. A wrong shot kills you.",
+            T("killNeutrals", "Can kill neutrals", true)),
+
         R(CustomRole.Cleaner, "Cleaner", RoleTeam.Impostor, 0xD42020,
             "Your kills leave no body behind.",
             N("uses", "Cleans per game", 2, 1, 10, 1)),
@@ -212,6 +235,13 @@ internal static class RoleCatalog
         R(CustomRole.Miner, "Miner", RoleTeam.Impostor, 0xCD5C5C,
             "Your kills go through Medic shields.",
             T("veteran", "Also ignore Veteran alerts", false)),
+
+        R(CustomRole.Vampire, "Vampire", RoleTeam.Impostor, 0xB00040,
+            "Your bite kills the victim a few seconds later, so you can walk away.",
+            N("delay", "Bite delay", 6, 2, 15, 1, "s")),
+        R(CustomRole.Warper, "Warper", RoleTeam.Impostor, 0x9B59B6,
+            "After you kill someone, you teleport to a random vent.",
+            N("uses", "Warps per game", 3, 1, 10, 1)),
 
         R(CustomRole.Jester, "Jester", RoleTeam.Neutral, 0xEC62A5,
             "Win by getting voted out.",
@@ -239,6 +269,15 @@ internal static class RoleCatalog
             N("guesses", "Correct guesses needed", 3, 1, 6, 1),
             N("perMeeting", "Guesses per meeting", 1, 1, 3, 1),
             T("dieOnWrong", "Die on a wrong guess", false)),
+        R(CustomRole.Jinx, "Jinx", RoleTeam.Neutral, 0xDDA0DD,
+            "Win if someone kills you.",
+            T("vent", "Can use vents", false)),
+        R(CustomRole.Opportunist, "Opportunist", RoleTeam.Neutral, 0x00FF00,
+            "Win with whoever wins, as long as you are alive at the end.",
+            N("vests", "Vests per game", 0, 0, 2, 1)),
+        R(CustomRole.Bounty, "Bounty Hunter", RoleTeam.Neutral, 0xCD853F,
+            "You have a kill button. Kill your marked target to win. Killing anyone else kills you.",
+            T("arrow", "Show an arrow to your target", true)),
     };
 
     private static readonly Dictionary<CustomRole, RoleInfo> ById = All.ToDictionary(role => role.Id);
@@ -254,12 +293,27 @@ internal static class RoleCatalog
     public static RoleOption EjectText = RoleOption.Toggle("ejectText", "Show the modded role when someone is ejected", true);
     public static RoleOption MenuBackground = RoleOption.Toggle("menuBackground", "New Year's background on the home screen", true);
 
-    public static RoleOption[] Global => new[] { FillRoles, DisableVanilla, MaxNeutrals, ShowRoleOnName, ShowRoleInfo, ModNotice, EjectText, AnnounceResults, MenuBackground };
+    public static RoleOption ShowTasks = RoleOption.Toggle("showTasks", "Show task progress next to your role", true);
+    public static RoleOption ShowIds = RoleOption.Toggle("showIds", "Show player numbers in meetings", true);
+    public static RoleOption DeathReasons = RoleOption.Toggle("deathReasons", "Dead players see who killed whom", true);
+    public static RoleOption RandomSpawn = RoleOption.Toggle("randomSpawn", "Random spawn points", false);
+    public static RoleOption HostBanner = RoleOption.Toggle("hostBanner", "Show the host info banner", true);
+
+    public static RoleOption Mode = RoleOption.Choice("gameMode", "Game mode", 0, "Classic", "Free For All", "Task Race", "Infection", "Chaos");
+    public static RoleOption Map = RoleOption.Choice("mapChoice", "Map", 0, "Lobby map", "Random", "Rotation", "Dleks");
+    public static RoleOption ModeCooldown = RoleOption.Number("modeCooldown", "Kill cooldown in other modes", 10, 2, 40, 1, "s");
+    public static RoleOption ModeSpeed = RoleOption.Number("modeSpeed", "Player speed in other modes", 1.5f, 0.75f, 3f, 0.25f, "x");
+    public static RoleOption ChaosSpeed = RoleOption.Toggle("chaosSpeed", "Chaos also changes speed", true);
+
+    public static RoleOption[] Global => new[] { FillRoles, DisableVanilla, MaxNeutrals, ShowRoleOnName, ShowTasks, ShowRoleInfo, ShowIds, DeathReasons, ModNotice, EjectText, AnnounceResults, RandomSpawn, HostBanner, MenuBackground };
+    public static RoleOption[] Modes => new[] { Mode, Map, ModeCooldown, ModeSpeed, ChaosSpeed };
 
     public static void Load(ConfigFile config)
     {
         foreach (var option in Global)
             option.Entry = config.Bind("General", option.Key, option.Default, option.Title);
+        foreach (var option in Modes)
+            option.Entry = config.Bind("Modes", option.Key, option.Default, option.Title);
 
         foreach (var role in All)
         {

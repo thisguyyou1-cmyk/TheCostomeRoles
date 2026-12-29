@@ -1,0 +1,276 @@
+using AmongUs.GameOptions;
+using HarmonyLib;
+using UnityEngine;
+
+namespace TheCustomRoles;
+
+internal enum Mode
+{
+    Classic,
+    FreeForAll,
+    TaskRace,
+    Infection,
+    Chaos,
+}
+
+internal static class Modes
+{
+    public static Mode Current = Mode.Classic;
+    public static Mode Selected => (Mode)RoleCatalog.Mode.Int;
+
+    public static bool IsClassic => Current is Mode.Classic or Mode.Chaos;
+    public static bool HasMeetings => IsClassic;
+
+    public static string Name(Mode mode) => RoleCatalog.Mode.Choices![(int)mode];
+
+    public static string Describe(Mode mode) => mode switch
+    {
+        Mode.FreeForAll => "Everyone has a kill button. Be the last player alive to win.",
+        Mode.TaskRace => "Nobody can kill. Be the first to finish all your tasks to win.",
+        Mode.Infection => "The infected turn crewmates into more infected. Crewmates win by finishing all tasks.",
+        Mode.Chaos => "Classic roles with random roles for everyone and wild settings.",
+        _ => "Custom roles with Crewmates, Impostors, and Neutrals.",
+    };
+
+    public static Color Color(Mode mode) => mode switch
+    {
+        Mode.FreeForAll => new Color(1f, 0.35f, 0.3f),
+        Mode.TaskRace => new Color(0.4f, 1f, 0.5f),
+        Mode.Infection => new Color(0.6f, 0.9f, 0.2f),
+        Mode.Chaos => new Color(0.9f, 0.4f, 1f),
+        _ => new Color(1f, 0.83f, 0.29f),
+    };
+
+    private sealed class Saved
+    {
+        public byte Map;
+        public float Cooldown, Speed, CrewLight, ImpLight;
+        public int Impostors, Common, Short, Long;
+        public readonly List<(RoleTypes Role, int Count, int Chance)> Roles = new();
+    }
+
+    private static Saved? saved;
+    private static int rotation = -1;
+
+    public static bool Prepared => saved != null;
+
+    public static void Prepare()
+    {
+        Restore();
+        Current = Selected;
+        var options = GameOptionsManager.Instance.currentNormalGameOptions;
+        if (options == null) return;
+
+        saved = new Saved
+        {
+            Map = options.MapId,
+            Cooldown = options.KillCooldown,
+            Speed = options.PlayerSpeedMod,
+            CrewLight = options.CrewLightMod,
+            ImpLight = options.ImpostorLightMod,
+            Impostors = options.NumImpostors,
+            Common = options.NumCommonTasks,
+            Short = options.NumShortTasks,
+            Long = options.NumLongTasks,
+        };
+
+        var map = RoleCatalog.Map.Int switch
+        {
+            1 => (byte)UnityEngine.Random.Range(0, 6),
+            2 => (byte)(rotation = (rotation + 1) % 6),
+            3 => (byte)MapNames.Dleks,
+            _ => options.MapId,
+        };
+        options.MapId = map;
+
+        switch (Current)
+        {
+            case Mode.FreeForAll:
+                options.KillCooldown = RoleCatalog.ModeCooldown.Value;
+                options.PlayerSpeedMod = RoleCatalog.ModeSpeed.Value;
+                options.CrewLightMod = 1.5f;
+                options.ImpostorLightMod = 1.5f;
+                options.NumImpostors = 1;
+                break;
+            case Mode.TaskRace:
+                options.PlayerSpeedMod = RoleCatalog.ModeSpeed.Value;
+                options.CrewLightMod = 2f;
+                options.NumImpostors = 1;
+                options.NumCommonTasks = 1;
+                options.NumShortTasks = 4;
+                options.NumLongTasks = 1;
+                break;
+            case Mode.Infection:
+                options.KillCooldown = RoleCatalog.ModeCooldown.Value;
+                options.PlayerSpeedMod = RoleCatalog.ModeSpeed.Value;
+                options.NumImpostors = 1;
+                options.NumCommonTasks = 1;
+                options.NumShortTasks = 3;
+                options.NumLongTasks = 1;
+                break;
+            case Mode.Chaos:
+                options.KillCooldown = UnityEngine.Random.Range(8, 26);
+                if (RoleCatalog.ChaosSpeed.On) options.PlayerSpeedMod = UnityEngine.Random.Range(4, 11) * 0.25f;
+                options.CrewLightMod = UnityEngine.Random.Range(2, 9) * 0.25f;
+                options.NumCommonTasks = UnityEngine.Random.Range(0, 3);
+                options.NumShortTasks = UnityEngine.Random.Range(1, 6);
+                options.NumLongTasks = UnityEngine.Random.Range(0, 3);
+                break;
+        }
+
+        if (!IsClassic)
+            foreach (var role in VanillaRoles.Roles)
+            {
+                saved.Roles.Add((role, options.RoleOptions.GetNumPerGame(role), options.RoleOptions.GetChancePerGame(role)));
+                options.RoleOptions.SetRoleRate(role, 0, 0);
+            }
+
+        if (GameManager.Instance != null && GameManager.Instance.LogicOptions != null)
+            GameManager.Instance.LogicOptions.SyncOptions();
+    }
+
+    public static void Restore()
+    {
+        if (saved == null) return;
+        var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
+        if (options != null)
+        {
+            options.MapId = saved.Map;
+            options.KillCooldown = saved.Cooldown;
+            options.PlayerSpeedMod = saved.Speed;
+            options.CrewLightMod = saved.CrewLight;
+            options.ImpostorLightMod = saved.ImpLight;
+            options.NumImpostors = saved.Impostors;
+            options.NumCommonTasks = saved.Common;
+            options.NumShortTasks = saved.Short;
+            options.NumLongTasks = saved.Long;
+            foreach (var (role, count, chance) in saved.Roles) options.RoleOptions.SetRoleRate(role, count, chance);
+            if (GameManager.Instance != null && GameManager.Instance.LogicOptions != null && Net.IsHost)
+                GameManager.Instance.LogicOptions.SyncOptions();
+        }
+        saved = null;
+    }
+
+    public static void Assign(List<PlayerControl> players, Dictionary<byte, RoleTypes> vanilla)
+    {
+        foreach (var player in players)
+        {
+            var state = Game.States[player.PlayerId];
+            switch (Current)
+            {
+                case Mode.FreeForAll:
+                    state.Role = CustomRole.SerialKiller;
+                    if (vanilla[player.PlayerId] != RoleTypes.Crewmate) Net.SetRoleGlobal(player, RoleTypes.Crewmate);
+                    break;
+                case Mode.TaskRace:
+                    state.Role = CustomRole.Crewmate;
+                    if (vanilla[player.PlayerId] != RoleTypes.Crewmate) Net.SetRoleGlobal(player, RoleTypes.Crewmate);
+                    break;
+                case Mode.Infection:
+                    var infected = state.Role == CustomRole.Impostor;
+                    var basis = infected ? RoleTypes.Impostor : RoleTypes.Crewmate;
+                    if (vanilla[player.PlayerId] != basis) Net.SetRoleGlobal(player, basis);
+                    break;
+            }
+        }
+    }
+
+    public static string Label(PlayerControl player)
+    {
+        var state = Game.State(player.PlayerId);
+        if (state == null) return "";
+        return Current switch
+        {
+            Mode.FreeForAll => RoleCatalog.Paint(Color(Current), $"Fighter ({state.Progress} kills)"),
+            Mode.TaskRace => RoleCatalog.Paint(Color(Current), $"Racer {Game.TaskText(player)}"),
+            Mode.Infection => state.Role == CustomRole.Impostor
+                ? RoleCatalog.Paint(Color(Current), "Infected")
+                : RoleCatalog.Paint(RoleCatalog.TeamColor(RoleTeam.Crew), $"Survivor {Game.TaskText(player)}"),
+            _ => "",
+        };
+    }
+
+    public static Color PlayerColor(PlayerControl player) =>
+        Current == Mode.Infection && Game.Role(player) != CustomRole.Impostor ? RoleCatalog.TeamColor(RoleTeam.Crew) : Color(Current);
+
+    public static void Attack(PlayerControl killer, PlayerControl target)
+    {
+        var k = Game.State(killer.PlayerId);
+        var t = Game.State(target.PlayerId);
+        if (k == null || t == null) return;
+        switch (Current)
+        {
+            case Mode.FreeForAll:
+                k.Progress++;
+                Game.RecordDeath(target, killer);
+                Net.Kill(killer, target);
+                break;
+            case Mode.Infection:
+                if (k.Role != CustomRole.Impostor || t.Role == CustomRole.Impostor) return;
+                t.Role = CustomRole.Impostor;
+                Net.SetRoleGlobal(target, RoleTypes.Impostor);
+                Net.Block(killer, target);
+                Game.Later(0.3f, () =>
+                {
+                    if (!Net.Alive(target)) return;
+                    if (target.AmOwner) target.SetKillTimer(GameManager.Instance.LogicOptions.GetKillCooldown());
+                    else Net.Block(target, target);
+                });
+                Game.Notify(target, "You were infected!");
+                GameData.Instance.RecomputeTaskCounts();
+                Game.RefreshNames();
+                break;
+        }
+    }
+
+    public static void CheckEnd()
+    {
+        var alive = Net.AlivePlayers();
+        if (alive.Count == 0) return;
+        switch (Current)
+        {
+            case Mode.FreeForAll:
+                if (alive.Count == 1) Game.EndMode(alive[0]);
+                break;
+            case Mode.TaskRace:
+                foreach (var player in alive)
+                {
+                    var (done, total) = Game.Tasks(player);
+                    if (total > 0 && done >= total)
+                    {
+                        Game.EndMode(player);
+                        return;
+                    }
+                }
+                if (alive.Count == 1 && Net.Players().Count > 1) Game.EndMode(alive[0]);
+                break;
+            case Mode.Infection:
+                var data = GameData.Instance;
+                if (data.TotalTasks > 0 && data.CompletedTasks >= data.TotalTasks)
+                    Game.EndModeTeam(RoleTeam.Crew, GameOverReason.CrewmatesByTask, "Survivors win!");
+                else if (alive.All(p => Game.Role(p) == CustomRole.Impostor))
+                    Game.EndModeTeam(RoleTeam.Impostor, GameOverReason.ImpostorsByKill, "The Infected win!");
+                else if (alive.All(p => Game.Role(p) != CustomRole.Impostor))
+                    Game.EndModeTeam(RoleTeam.Crew, GameOverReason.CrewmatesByVote, "Survivors win!");
+                break;
+        }
+    }
+}
+
+[HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.FinallyBegin))]
+internal static class FinallyBeginPatch
+{
+    public static void Prefix() => Guard.Run("FinallyBegin", () =>
+    {
+        if (Round.Allowed) Modes.Prepare();
+    });
+}
+
+[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.CoStartGameHost))]
+internal static class StartGameHostPatch
+{
+    public static void Prefix() => Guard.Run("StartGameHost", () =>
+    {
+        if (Round.Allowed && !Modes.Prepared) Modes.Prepare();
+    });
+}

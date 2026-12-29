@@ -1,8 +1,32 @@
 # The Custom Roles
 
-The Custom Roles is a free, open-source mod for Among Us that adds 29 new roles. Only the lobby host installs it. Everyone else joins from a normal copy of Among Us.
+The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles and several game modes. Only the lobby host installs it. Everyone else joins from a normal copy of Among Us.
 
 **[Download the latest release](../../releases/latest)**
+
+<!-- PATCHNOTES -->
+## What's new in 1.5.0
+
+### New
+- Four new game modes: Free For All, Task Race, Infection, and Chaos.
+- Map options: Random map, map Rotation, and Dleks, the hidden flipped version of The Skeld.
+- Eight new roles: Guardian, Detective, Sprinter, Vampire, Warper, Jinx, Opportunist, and Bounty Hunter.
+- Task progress is shown next to your role, and player numbers are shown in meetings.
+- Dead players can see who killed whom.
+- Short messages above your head tell you when a shield saves you or your role changes.
+- A host info banner shows the game mode, how many players are alive, and your role.
+- Optional random spawn points.
+- New commands: `/cmd r Role`, `/cmd last`, and `/cmd mode`.
+
+### Fixed
+- Kills are now checked for range and can't happen twice in a row instantly.
+- Fixed a possible black screen after meetings when no Impostor was left.
+- Votes for players who left the game are now ignored.
+- Meetings can no longer be started twice or by dead players.
+- Executioners now get told when their target changes.
+
+See [CHANGELOG.md](CHANGELOG.md) for older updates.
+<!-- /PATCHNOTES -->
 
 ## What you should know
 
@@ -39,6 +63,7 @@ Delete `BepInEx/plugins/TheCustomRoles.dll`. To remove BepInEx completely, also 
 4. Set each role's count and chance with the plus and minus buttons.
 5. Click the **>** button on a role to open that role's own options. Click the header at the top to go back.
 6. The **MOD** tab holds general settings.
+7. The **MODE** tab lets you pick a game mode and a map.
 
 By default every player gets a modded role when one is available. Turn off **Give everyone a modded role when possible** to use only the spawn chances.
 
@@ -46,7 +71,21 @@ Settings are saved in `BepInEx/config/the.custom.roles.cfg`.
 
 ## Roles
 
-There are 15 Crewmate roles, 6 Impostor roles, and 8 Neutral roles. See [ROLES.md](ROLES.md) for what each one does.
+There are 18 Crewmate roles, 8 Impostor roles, and 11 Neutral roles. See [ROLES.md](ROLES.md) for what each one does.
+
+## Game modes and maps
+
+Open the **MODE** tab in the Modded Roles menu, or type `/mode Name` in the lobby as the host.
+
+| Mode | How to play |
+| --- | --- |
+| Classic | Custom roles with Crewmates, Impostors, and Neutrals |
+| Free For All | Everyone has a kill button. The last player alive wins |
+| Task Race | Nobody can kill. The first player to finish all tasks wins |
+| Infection | The infected turn crewmates into more infected. Crewmates win by finishing all tasks |
+| Chaos | Classic roles with random roles for everyone and wild settings |
+
+The **Map** setting can keep the lobby map, pick a random map, rotate through every map, or load **Dleks**, the hidden flipped version of The Skeld. Your normal lobby settings come back after each game.
 
 ## Commands
 
@@ -57,6 +96,9 @@ Start commands with `/cmd` so other players cannot see them.
 | `/cmd help` | Lists the commands |
 | `/cmd myrole` | Shows your own role in a private message |
 | `/cmd roles` | Lists the modded roles that are turned on |
+| `/cmd r Role` | Explains what a role does |
+| `/cmd last` | Shows the last game's results |
+| `/cmd mode` | Shows the game mode. The host can change it with `/mode Name` |
 | `/cmd id` | Lists player numbers, which you can use instead of names |
 
 Role abilities are used during meetings. Your role description tells you which command to use.

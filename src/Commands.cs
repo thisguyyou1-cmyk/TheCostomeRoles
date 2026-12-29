@@ -5,7 +5,7 @@ internal static class Commands
     private static readonly HashSet<string> Known = new()
     {
         "help", "roles", "myrole", "id", "shield", "check", "oracle", "swap", "guard",
-        "track", "watch", "douse", "ignite", "remember", "guess",
+        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r",
     };
 
     public static bool TryHandle(PlayerControl sender, string raw)
@@ -47,7 +47,43 @@ internal static class Commands
         switch (command)
         {
             case "help":
-                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd id lists player numbers.\nUse /cmd so other players cannot see your commands.");
+                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd r Role explains a role.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\nUse /cmd so other players cannot see your commands.");
+                return;
+            case "r":
+                if (args.Length == 0) goto case "roles";
+                if (!RoleCatalog.TryParse(args, out var wanted))
+                {
+                    Reply(sender, "I couldn't find that role. Type /cmd roles to see the list.");
+                    return;
+                }
+                Net.Whisper(sender, $"{RoleCatalog.NameOf(wanted)} ({RoleCatalog.TeamName(RoleCatalog.TeamOf(wanted))}): {RoleCatalog.Describe(wanted)}", RoleCatalog.Colored(wanted));
+                return;
+            case "last":
+                if (Game.PreviousResult.Length == 0)
+                {
+                    Reply(sender, "No game has finished yet.");
+                    return;
+                }
+                Reply(sender, Game.PreviousResult + "\n" + Game.PreviousSummary);
+                return;
+            case "mode":
+                if (sender.AmOwner && args.Length > 0 && !Game.Active)
+                {
+                    var choices = RoleCatalog.Mode.Choices!;
+                    var index = Array.FindIndex(choices, c => c.Replace(" ", "").StartsWith(args.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
+                    if (index < 0)
+                    {
+                        Reply(sender, "Modes: " + string.Join(", ", choices));
+                        return;
+                    }
+                    RoleCatalog.Mode.Value = index;
+                    var chosen = Modes.Selected;
+                    Net.Broadcast($"Game mode: {Modes.Name(chosen)}. {Modes.Describe(chosen)}", RoleCatalog.Paint(Modes.Color(chosen), Modes.Name(chosen)));
+                    return;
+                }
+                var mode = Game.Active ? Modes.Current : Modes.Selected;
+                var hint = sender.AmOwner && !Game.Active ? "\nChange it with /mode Name. Modes: " + string.Join(", ", RoleCatalog.Mode.Choices!) : "";
+                Reply(sender, $"Game mode: {Modes.Name(mode)}. {Modes.Describe(mode)}{hint}");
                 return;
             case "roles":
                 foreach (var team in new[] { RoleTeam.Crew, RoleTeam.Impostor, RoleTeam.Neutral })
@@ -279,6 +315,8 @@ internal static class Commands
         Game.InitState(sender, role);
         if (team == RoleTeam.Impostor) Net.SetRoleGlobal(sender, AmongUs.GameOptions.RoleTypes.Impostor);
         Game.RefreshNames();
+        if (MeetingHud.Instance != null) Visuals.MeetingLabels(MeetingHud.Instance);
+        GameData.Instance.RecomputeTaskCounts();
         Reply(sender, "You remembered a role. " + Game.RoleMessage(sender));
     }
 
