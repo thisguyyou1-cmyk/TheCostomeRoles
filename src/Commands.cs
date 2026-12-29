@@ -141,6 +141,11 @@ internal static class Commands
             return;
         }
 
+        if (!Modes.IsClassic)
+        {
+            Reply(sender, "Role abilities only work in Classic and Chaos.");
+            return;
+        }
         if (!Net.Alive(sender))
         {
             Reply(sender, "You cannot use abilities while dead.");
@@ -212,7 +217,13 @@ internal static class Commands
     {
         if (!Require(sender, state, CustomRole.Medic)) return;
         var target = Target(sender, args, Game.Opt(CustomRole.Medic, "self").On);
-        if (target == null || !Spend(sender, ref state.Uses)) return;
+        if (target == null) return;
+        if (Game.Shielded.Contains(target.PlayerId))
+        {
+            Reply(sender, $"{Net.Name(target)} already has a shield.");
+            return;
+        }
+        if (!Spend(sender, ref state.Uses)) return;
         Game.Shielded.Add(target.PlayerId);
         Reply(sender, $"You shielded {Net.Name(target)}. {state.Uses} left.");
         if (Game.Opt(CustomRole.Medic, "notify").On && target.PlayerId != sender.PlayerId)
@@ -352,6 +363,11 @@ internal static class Commands
     private static void Guess(PlayerControl sender, PlayerState state, string args)
     {
         if (!Require(sender, state, CustomRole.Doomsayer)) return;
+        if (Game.PendingDeaths.Contains(sender.PlayerId))
+        {
+            Reply(sender, "You can't guess again after a wrong guess.");
+            return;
+        }
         PlayerControl? target = null;
         var guess = CustomRole.Crewmate;
         var words = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);

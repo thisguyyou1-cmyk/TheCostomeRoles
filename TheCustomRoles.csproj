@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TheCustomRoles</AssemblyName>
     <RootNamespace>TheCustomRoles</RootNamespace>
-    <Version>1.7.0</Version>
+    <Version>1.7.1</Version>
     <Description>The Custom Roles, a host-only Among Us BepInEx mod.</Description>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
@@ -15,13 +15,16 @@
     <PackageReference Include="AmongUs.GameLibs.Steam" Version="2026.9.29" PrivateAssets="all" />
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.735" PrivateAssets="all" ExcludeAssets="runtime;native" />
     <PackageReference Include="AllOfUs.MiraAPI" Version="0.6.3" PrivateAssets="all" />
-    <PackageReference Include="Reactor" Version="2.5.0-ci.371" PrivateAssets="all" />
+    <PackageReference Include="Reactor" Version="2.5.1-ci.435" PrivateAssets="all" />
     <PackageReference Include="BepInEx.IL2CPP.MSBuild" Version="2.1.0-rc.1" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="tools/**" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="assets/newyear-bg.jpg" LogicalName="TheCustomRoles.newyear-bg.jpg" />
   </ItemGroup>
   <Target Name="CopyDependencies" AfterTargets="Build">
-    <Copy SourceFiles="$(NuGetPackageRoot)allofus.miraapi/0.6.3/lib/net6.0/MiraAPI.dll;$(NuGetPackageRoot)reactor/2.5.0-ci.371/lib/net6.0/Reactor.dll" DestinationFolder="$(OutDir)deps" />
+    <Copy SourceFiles="$(NuGetPackageRoot)allofus.miraapi/0.6.3/lib/net6.0/MiraAPI.dll;$(NuGetPackageRoot)reactor/2.5.1-ci.435/lib/net6.0/Reactor.dll" DestinationFolder="$(OutDir)deps" />
   </Target>
 </Project>

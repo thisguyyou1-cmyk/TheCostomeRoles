@@ -18,7 +18,7 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
 {
     public const string Id = "the.custom.roles";
     public const string Name = "The Custom Roles";
-    public const string Version = "1.7.0";
+    public const string Version = "1.7.1";
 
     public static Plugin Instance { get; private set; } = null!;
     public static ConfigEntry<bool> Enabled => ModSettings.Current.Enabled;
@@ -38,9 +38,9 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
     public override void Load()
     {
         Instance = this;
-        MiraBridge.Install();
+        Guard.Run("MiraBridge", MiraBridge.Install);
         RoleCatalog.Load(Config);
-        ModSettings.Current.LinkOptions();
+        Guard.Run("LinkOptions", () => ModSettings.Current.LinkOptions());
         LobbyBoard.Load(Config);
         BigLobbies.Load(Config);
         Platform.Check();
@@ -90,24 +90,26 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
     public static void Disable()
     {
         if (!active) return;
-        Guard.Run("Disable", () =>
+        Action[] cleanup =
         {
-            if (Practice.Local && LobbyBehaviour.Instance != null) Practice.RemoveAll();
-            Modes.Restore();
-            Modes.CleanSavedOptions();
-            LobbyBoard.Close();
-            LobbyBoardMenu.Clear();
-            Visuals.ClearBanner();
-            AbilityButtons.Clear();
-            StartButtons.Clear();
-            Game.Reset();
-            RpcQueue.Clear();
-            ChatQueue.Clear();
-            EndQueue.Stop();
-            CustomColors.Unload();
-            CustomColors.RefreshLocal();
-            HomeScreenPatch.Remove();
-        });
+            () => { if (Practice.Local && LobbyBehaviour.Instance != null) Practice.RemoveAll(); },
+            () => Modes.Restore(),
+            Modes.CleanSavedOptions,
+            LobbyBoard.Close,
+            LobbyBoardMenu.Clear,
+            Visuals.ClearBanner,
+            AbilityButtons.Clear,
+            StartButtons.Clear,
+            RoleMenu.Clear,
+            Game.Reset,
+            RpcQueue.Clear,
+            ChatQueue.Clear,
+            EndQueue.Stop,
+            CustomColors.Unload,
+            CustomColors.RefreshLocal,
+            HomeScreenPatch.Remove,
+        };
+        foreach (var step in cleanup) Guard.Run("Disable", step);
         mod?.UnpatchSelf();
         active = false;
         Guard.Run("BigLobbiesOff", BigLobbies.Unload);

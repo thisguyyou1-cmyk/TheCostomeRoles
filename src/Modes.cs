@@ -295,7 +295,7 @@ internal static class Modes
         switch (Current)
         {
             case Mode.FreeForAll:
-                if (alive.Count == 1) Game.EndMode(alive[0]);
+                if (alive.Count == 1 && Game.StartCount > 1) Game.EndMode(alive[0]);
                 break;
             case Mode.TaskRace:
                 foreach (var player in alive)

@@ -7,24 +7,21 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **Discord coming soon!** A Discord server for The Custom Roles is on the way.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.0
+## What's new in 1.7.1
 
-### New
-- The mod now uses **Mira API** for its settings menu, hotkeys, and pop-up alerts. Only the host still needs to install it.
-- The mod settings are now a tab on the side of the Among Us settings menu.
-- **Auto Start** begins the game by itself once enough players join.
-- Hotkeys for your ability, showing your role, copying an invite, the practice computer, and the host banner. You can change them in **Remap Controls**.
-- Pop-up alerts show your role and what your abilities did.
-- A game timer on the host banner and an optional FPS counter.
-- A **Reset Roles** button and an **Open Config Folder** button in the settings.
-- `/cmd alive` shows how many players are alive, and the host can end a game with `/end`.
-
-### Improved
-- You can paste text into chat with **Ctrl+V**.
-- The small-lobby warning when starting a game is skipped.
-- Ability cooldowns show tenths of a second, and abilities can no longer target players through walls.
-- The Mira API settings tab lets you change the button size, the FPS limit, and sabotage flashes.
-- The server list is laid out in two columns.
+### Fixed
+- Fixed the mod not loading at all in 1.7.0. The bundled Reactor library was made for an older Among Us version and has been replaced.
+- Releases are now checked before publishing so an incompatible library can't ship again.
+- The Bounty Hunter's kill is now stopped by shields, Veterans, and Bodyguards like other kills.
+- Medics can no longer waste a shield on a player who already has one.
+- The Medic and Bodyguard ability buttons now notify the protected player when that option is on.
+- Doomsayers can no longer keep guessing after a wrong guess that will kill them.
+- Role ability commands are turned off in game modes that don't use roles.
+- The MOD and MODE tabs now highlight when you open them.
+- Turning the mod off now removes the Modded Roles menu cleanly.
+- Changing the lobby size no longer fills the chat with repeated messages.
+- Removed practice bots are now fully cleaned up.
+- Free For All no longer ends instantly when only one player is in the game.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -58,7 +55,7 @@ See [CHANGELOG.md](CHANGELOG.md) for older updates.
 
 Download `TheCustomRoles.dll` from the latest release and use it to replace `BepInEx/plugins/TheCustomRoles.dll`. Keep only one copy of the mod in that folder.
 
-Starting with 1.7.0, `BepInEx/plugins` also needs `MiraAPI.dll` and `Reactor.dll`. If you are updating from an older version, download those two files from the release as well, or install the full zip.
+`BepInEx/plugins` also needs `MiraAPI.dll` and `Reactor.dll`. Replace those two files with the copies from the latest release, or install the full zip.
 
 ### Uninstall
 

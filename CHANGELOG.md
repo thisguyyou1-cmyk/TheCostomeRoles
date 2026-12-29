@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.7.1
+
+### Fixed
+- Fixed the mod not loading at all in 1.7.0. The bundled Reactor library was made for an older Among Us version and has been replaced.
+- Releases are now checked before publishing so an incompatible library can't ship again.
+- The Bounty Hunter's kill is now stopped by shields, Veterans, and Bodyguards like other kills.
+- Medics can no longer waste a shield on a player who already has one.
+- The Medic and Bodyguard ability buttons now notify the protected player when that option is on.
+- Doomsayers can no longer keep guessing after a wrong guess that will kill them.
+- Role ability commands are turned off in game modes that don't use roles.
+- The MOD and MODE tabs now highlight when you open them.
+- Turning the mod off now removes the Modded Roles menu cleanly.
+- Changing the lobby size no longer fills the chat with repeated messages.
+- Removed practice bots are now fully cleaned up.
+- Free For All no longer ends instantly when only one player is in the game.
+
 ## 1.7.0
 
 ### New

@@ -54,6 +54,12 @@ jobs:
           mkdir -p pack/BepInEx/config
           cp packaging/BepInEx.cfg pack/BepInEx/config/BepInEx.cfg
           cp THIRD_PARTY.md pack/THIRD_PARTY.md
+          interop=$(dirname "$(find "$HOME/.cache/bepinex" -name Assembly-CSharp.dll | head -1)")
+          runtime=$(dotnet --list-runtimes | awk '/Microsoft.NETCore.App/ {gsub(/[\[\]]/,"",$3); print $3 "/" $2}' | tail -1)
+          dotnet build tools/RefCheck -c Release
+          for dll in pack/BepInEx/plugins/*.dll; do
+            dotnet tools/RefCheck/bin/Release/net8.0/RefCheck.dll "$dll" pack/BepInEx/plugins "$interop" pack/BepInEx/core "$runtime"
+          done
           (cd pack && zip -qr ../dist/TheCustomRoles-BepInEx-win-x64.zip .)
       - name: Publish release
         if: steps.version.outputs.exists == 'false'
@@ -72,7 +78,7 @@ jobs:
             echo "3. Extract everything into the folder that contains \`Among Us.exe\`."
             echo "4. Start Among Us from Steam or the Epic Games Launcher. The first launch can take a minute."
             echo
-            echo "To update an existing install, download \`TheCustomRoles.dll\` and replace \`BepInEx/plugins/TheCustomRoles.dll\`. Make sure \`MiraAPI.dll\` and \`Reactor.dll\` are also in \`BepInEx/plugins\`."
+            echo "To update an existing install, download \`TheCustomRoles.dll\` and replace \`BepInEx/plugins/TheCustomRoles.dll\`. Also replace \`MiraAPI.dll\` and \`Reactor.dll\` in \`BepInEx/plugins\` with the copies from this release."
           } > notes.md
           gh release create "v$VERSION" dist/TheCustomRoles-BepInEx-win-x64.zip dist/TheCustomRoles.dll dist/MiraAPI.dll dist/Reactor.dll \
             --target "$GITHUB_SHA" --title "The Custom Roles $VERSION" --notes-file notes.md

@@ -26,6 +26,7 @@ internal static class BigLobbies
     private static Il2CppStructArray<int>? maxImpostors, minPlayers, recImpostors, recCooldown, hnsMax, hnsMin;
     private static bool extended;
     private static int warned = int.MinValue;
+    private static int hinted = int.MinValue;
 
     public static void Load(ConfigFile config) =>
         savedRegion = config.Bind("Internal", "ModdedRegion", "", "Last selected modded server.");
@@ -145,13 +146,13 @@ internal static class BigLobbies
         if (options == null) return;
         if (!Allowed)
         {
-            if (Wanted > Vanilla) Warn(true);
+            if (Wanted > Vanilla) Warn();
             return;
         }
         if (client.NetworkMode == NetworkModes.OnlineGame)
         {
-            if (PlayerControl.LocalPlayer != null)
-                Net.Whisper(PlayerControl.LocalPlayer, $"Create a new lobby on this modded server to use {Wanted} players.");
+            if (hinted != client.GameId) MiraBridge.Toast("Create a new lobby on this modded server to use the new lobby size.");
+            hinted = client.GameId;
             return;
         }
         Apply(options);

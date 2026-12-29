@@ -28,12 +28,23 @@ internal static class AbilityButtons
         {
             Label = "SHIELD",
             Uses = s => s.Uses,
-            Use = (me, s, t) => { s.Uses--; Game.Shielded.Add(t!.PlayerId); return $"Shielded {Net.Name(t)}"; },
+            Use = (me, s, t) =>
+            {
+                if (!Game.Shielded.Add(t!.PlayerId)) return $"{Net.Name(t)} already has a shield";
+                s.Uses--;
+                if (Game.Opt(CustomRole.Medic, "notify").On) Game.Notify(t, "A Medic shielded you");
+                return $"Shielded {Net.Name(t)}";
+            },
         },
         [CustomRole.Bodyguard] = new()
         {
             Label = "GUARD",
-            Use = (me, s, t) => { Game.Guarding[me.PlayerId] = t!.PlayerId; return $"Guarding {Net.Name(t)}"; },
+            Use = (me, s, t) =>
+            {
+                Game.Guarding[me.PlayerId] = t!.PlayerId;
+                if (Game.Opt(CustomRole.Bodyguard, "notify").On) Game.Notify(t, "A Bodyguard is protecting you");
+                return $"Guarding {Net.Name(t)}";
+            },
         },
         [CustomRole.Oracle] = new()
         {
@@ -156,7 +167,7 @@ internal static class AbilityButtons
     }
 
     private static PlayerControl? Nearest(PlayerControl me) =>
-        Helpers.GetClosestPlayers(me, 2.5f, false).FirstOrDefault(p => Net.Alive(p) && !p.inVent);
+        Helpers.GetClosestPlayers(me, 2.5f, false).FirstOrDefault(p => Net.Alive(p) && !p.inVent && !p.inMovingPlat);
 
     private static void Click()
     {

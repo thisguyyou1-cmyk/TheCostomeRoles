@@ -138,7 +138,9 @@ internal static class Practice
     private static void Remove(PlayerControl bot)
     {
         var id = bot.PlayerId;
+        var data = bot.Data;
         AmongUsClient.Instance.Despawn(bot);
+        if (data != null) AmongUsClient.Instance.Despawn(data);
         GameData.Instance.RemovePlayer(id);
     }
 

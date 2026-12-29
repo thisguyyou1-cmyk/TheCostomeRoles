@@ -21,7 +21,11 @@ internal static class StartButtons
             return;
         }
 
-        if (owner != manager || force == null || stop == null) Create(manager);
+        if (owner != manager || force == null || stop == null || invite == null)
+        {
+            Clear();
+            Create(manager);
+        }
 
         if (Practice.Local && GameData.Instance != null && manager.PlayerCounter != null && BigLobbies.Capacity > BigLobbies.Vanilla)
         {

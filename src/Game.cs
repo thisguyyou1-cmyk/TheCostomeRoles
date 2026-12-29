@@ -687,6 +687,8 @@ internal static class Game
             victimState.DeathInfo = byOther ? $"Killed by {Net.Name(killer!)}" : "Died";
         }
         Later(0.5f, () => RefreshNames());
+        Guarding.Remove(victim.PlayerId);
+        Shielded.Remove(victim.PlayerId);
         if (killer != null && killer.PlayerId != victim.PlayerId)
         {
             KilledThisRound.Add(killer.PlayerId);
@@ -833,7 +835,10 @@ internal static class Game
     {
         AfterMeeting = false;
         if (PendingExile != byte.MaxValue && State(PendingExile) is { } exiledState)
+        {
             exiledState.DeathInfo = "Voted out";
+            Shielded.Remove(PendingExile);
+        }
         if (EjectionText.Length > 0 && PendingExile != byte.MaxValue)
         {
             var exiled = Net.Find(PendingExile);
@@ -1152,9 +1157,9 @@ internal static class EndQueue
                 var info = GameData.Instance.GetPlayerById(id);
                 if (info == null) continue;
                 info.IsDead = false;
-                info.SetDirtyBit(1u << id);
-                client.SendAllStreamedObjects();
+                info.SetDirtyBit(1u << (id % 32));
             }
+            client.SendAllStreamedObjects();
             stage = 3;
             at = Time.realtimeSinceStartup + 0.3f;
             return;

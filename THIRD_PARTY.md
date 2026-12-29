@@ -32,4 +32,4 @@ The full install pack includes [Mira API](https://github.com/All-Of-Us-Mods/Mira
 
 ## Reactor
 
-The full install pack includes [Reactor](https://github.com/NuclearPowered/Reactor) 2.5.0-ci.371 by NuclearPowered, licensed under LGPL-3.0-or-later. Source: https://github.com/NuclearPowered/Reactor/tree/9bd370bfc10d666431efdb70f4cd02f0d9eefe91
+The full install pack includes [Reactor](https://github.com/NuclearPowered/Reactor) 2.5.1-ci.435 by NuclearPowered, licensed under LGPL-3.0-or-later. Source: https://github.com/NuclearPowered/Reactor/tree/fa421276473b9e53923a494f5a53683e995a0dab

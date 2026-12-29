@@ -58,6 +58,7 @@ internal static class JoinPatch
             Game.LastResult = "";
             Game.LastSummary = "";
             LobbyMessages.Greeted.Clear();
+            LobbyMessages.Waiting.Clear();
         }
     });
 }
@@ -73,6 +74,8 @@ internal static class DisconnectPatch
         RpcQueue.Clear();
         ChatQueue.Clear();
         LobbyMessages.Greeted.Clear();
+        LobbyMessages.Waiting.Clear();
+        EndQueue.Stop();
         VanillaRoles.LobbyId = int.MinValue;
     });
 }
@@ -486,15 +489,9 @@ internal static class Combat
         var tTeam = RoleCatalog.TeamOf(t.Role);
         if (kTeam == RoleTeam.Impostor && tTeam == RoleTeam.Impostor) return;
 
-        if (k.Role == CustomRole.Bounty)
+        if (k.Role == CustomRole.Bounty && target.PlayerId != k.Target)
         {
-            if (target.PlayerId != k.Target)
-            {
-                Kill(killer, killer);
-                return;
-            }
-            Kill(killer, target);
-            Game.EndSolo(killer);
+            Kill(killer, killer);
             return;
         }
 
@@ -585,6 +582,12 @@ internal static class Combat
         }
 
         Kill(killer, target);
+
+        if (k.Role == CustomRole.Bounty)
+        {
+            Game.EndSolo(killer);
+            return;
+        }
 
         if (k.Role == CustomRole.Warper && k.Uses > 0 && ShipStatus.Instance != null && ShipStatus.Instance.AllVents.Length > 0)
         {
@@ -783,6 +786,7 @@ internal static class VotePatch
                 var voter = area.PlayerId.Value;
                 var vote = area.VotedForId.Value;
                 if (vote < PlayerVoteArea.DeadVote && !Net.Alive(Net.Find(vote))) vote = PlayerVoteArea.SkippedVote;
+                if (area.AmDead && vote < PlayerVoteArea.DeadVote) vote = PlayerVoteArea.DeadVote;
                 if (Game.Swap is { } swap)
                 {
                     if (vote == swap.A) vote = swap.B;
@@ -817,7 +821,7 @@ internal static class VotePatch
             NetworkedPlayerInfo? exiled = tie || best >= PlayerVoteArea.DeadVote ? null : GameData.Instance.GetPlayerById(best);
             var overruled = false;
             ushort nonce = 0;
-            if (__instance.TryGetWinningOverrule(out var rule, out var judge, out var target))
+            if (__instance.TryGetWinningOverrule(out var rule, out var judge, out var target) && target != null)
             {
                 overruled = true;
                 nonce = rule.OverruleNonce;

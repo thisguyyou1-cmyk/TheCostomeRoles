@@ -385,11 +385,17 @@ internal static class RoleMenu
     private static void ShowRole(RoleInfo role) =>
         ShowDetail(role.Name.ToUpperInvariant(), role.Blurb, role.Color, role.Options);
 
-    private static void ShowGeneral() =>
+    private static void ShowGeneral()
+    {
         ShowDetail("THE CUSTOM ROLES", "General settings for the mod.", new Color(1f, 0.78f, 0.25f), RoleCatalog.Global);
+        for (var i = 0; i < TeamTabs.Count; i++) TeamTabs[i].SelectButton(i == 3);
+    }
 
-    private static void ShowModes() =>
+    private static void ShowModes()
+    {
         ShowDetail("GAME MODES", "Pick a game mode and a map. Dleks is the hidden flipped version of The Skeld.", new Color(0.75f, 0.45f, 1f), RoleCatalog.Modes);
+        for (var i = 0; i < TeamTabs.Count; i++) TeamTabs[i].SelectButton(i == 4);
+    }
 
     private static void ShowDetail(string title, string description, Color color, RoleOption[] options)
     {
@@ -589,6 +595,22 @@ internal static class RoleMenu
         menu.roleHeaderSprite.color = headerSpriteColor;
         menu.roleHeaderText.color = headerTextColor;
         menu.AdvancedRolesSettings.SetActive(false);
+    }
+
+    public static void Clear()
+    {
+        if (owner != null && Modded) Leave();
+        if (tabButton != null) Object.Destroy(tabButton.gameObject);
+        if (moddedList != null) Object.Destroy(moddedList);
+        foreach (var tab in TeamTabs) if (tab != null) Object.Destroy(tab.gameObject);
+        TeamTabs.Clear();
+        Rows.Clear();
+        Options.Clear();
+        RowObjects.Clear();
+        Modded = false;
+        owner = null;
+        tabButton = null;
+        moddedList = null;
     }
 
     public static void RefreshAll()
