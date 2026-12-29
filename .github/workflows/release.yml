@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [TheCustomRoles.csproj]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Read version
+        id: version
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' TheCustomRoles.csproj)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build
+        if: steps.version.outputs.exists == 'false'
+        run: dotnet build -c Release
+      - name: Package
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          mkdir -p dist pack
+          cp bin/Release/TheCustomRoles.dll dist/TheCustomRoles.dll
+          curl -fsSL -o bepinex.zip "https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip"
+          echo "0db23e255f957d8c8e1eb5fa4c3a02487b14b9440eb2864abf30e9ec76ca1f60  bepinex.zip" | sha256sum -c -
+          unzip -q bepinex.zip -d pack
+          mkdir -p pack/BepInEx/plugins
+          cp dist/TheCustomRoles.dll pack/BepInEx/plugins/TheCustomRoles.dll
+          (cd pack && zip -qr ../dist/TheCustomRoles-BepInEx-win-x64.zip .)
+      - name: Publish release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo "## Install"
+            echo
+            echo "Only the lobby host needs to install this mod."
+            echo
+            echo "1. Close Among Us."
+            echo "2. Download \`TheCustomRoles-BepInEx-win-x64.zip\` below."
+            echo "3. Extract everything into the folder that contains \`Among Us.exe\`."
+            echo "4. Start Among Us. The first launch can take a minute."
+            echo
+            echo "To update an existing install, download \`TheCustomRoles.dll\` and replace \`BepInEx/plugins/TheCustomRoles.dll\`."
+            echo
+            echo "## Changes"
+            echo
+            awk -v v="## $VERSION" '$0==v{f=1;next} f&&/^## /{exit} f' CHANGELOG.md
+          } > notes.md
+          gh release create "v$VERSION" dist/TheCustomRoles-BepInEx-win-x64.zip dist/TheCustomRoles.dll \
+            --target "$GITHUB_SHA" --title "The Custom Roles $VERSION" --notes-file notes.md

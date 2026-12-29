@@ -1,1 +1,92 @@
-# TheCostomeRoles
+# The Custom Roles
+
+The Custom Roles is a free, open-source mod for Among Us that adds 29 new roles. Only the lobby host installs it. Everyone else joins from a normal copy of Among Us.
+
+**[Download the latest release](../../releases/latest)**
+
+## What you should know
+
+- Only the host needs the mod. Players who join your lobby do not install anything.
+- The mod is made for the Windows PC version of Among Us (64-bit).
+- Each player sees their own role above their name. Impostors also see their teammates' roles, and dead players see everyone's roles.
+- Players are told in the lobby that they are in a modded game.
+- Regular Among Us roles are turned off by default when you create a lobby. You can turn them back on in the normal Roles tab.
+- Players without the mod still see the regular Crewmate or Impostor opening screen. Their modded role appears above their head once the round starts.
+- The Among Us home screen has a New Year's background. You can turn it off in the MOD settings tab.
+
+## Install
+
+1. Close Among Us.
+2. Open the [latest release](../../releases/latest) and download `TheCustomRoles-BepInEx-win-x64.zip`.
+3. Find your Among Us folder, the one that contains `Among Us.exe`. On Steam, right-click Among Us, then choose **Manage** and **Browse local files**.
+4. Extract everything from the zip into that folder. `winhttp.dll`, `doorstop_config.ini`, and the `BepInEx` folder should sit next to `Among Us.exe`.
+5. Start Among Us. The first launch can take a minute while BepInEx sets up.
+6. Check that **The Custom Roles** appears next to the version number on the home screen.
+
+### Update
+
+Download `TheCustomRoles.dll` from the latest release and use it to replace `BepInEx/plugins/TheCustomRoles.dll`. Keep only one copy of the mod in that folder.
+
+### Uninstall
+
+Delete `BepInEx/plugins/TheCustomRoles.dll`. To remove BepInEx completely, also delete `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`, and the `BepInEx` and `dotnet` folders.
+
+## Settings
+
+1. Host a lobby and open the game settings.
+2. Click the **Modded Roles** button on the left side.
+3. Use the **CREW**, **IMP**, and **NEUT** tabs to switch teams.
+4. Set each role's count and chance with the plus and minus buttons.
+5. Click the **>** button on a role to open that role's own options. Click the header at the top to go back.
+6. The **MOD** tab holds general settings.
+
+By default every player gets a modded role when one is available. Turn off **Give everyone a modded role when possible** to use only the spawn chances.
+
+Settings are saved in `BepInEx/config/the.custom.roles.cfg`.
+
+## Roles
+
+There are 15 Crewmate roles, 6 Impostor roles, and 8 Neutral roles. See [ROLES.md](ROLES.md) for what each one does.
+
+## Commands
+
+Start commands with `/cmd` so other players cannot see them.
+
+| Command | What it does |
+| --- | --- |
+| `/cmd help` | Lists the commands |
+| `/cmd myrole` | Shows your own role in a private message |
+| `/cmd roles` | Lists the modded roles that are turned on |
+| `/cmd id` | Lists player numbers, which you can use instead of names |
+
+Role abilities are used during meetings. Your role description tells you which command to use.
+
+## Rules
+
+- Be respectful to other players.
+- Let players know they are joining a modded lobby.
+- Follow the [Among Us mod policy](https://www.innersloth.com/among-us-mod-policy/).
+- Do not use this mod to cheat in other people's lobbies or to harass players.
+- Report bugs in the Issues tab and include your `BepInEx/LogOutput.log` file.
+
+## Open source
+
+All of the source code is in this repository and is released into the public domain under [The Unlicense](LICENSE). Anyone can use, copy, change, share, or build on it for any purpose, with no permission needed.
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Build from source
+
+Install the [.NET SDK](https://dotnet.microsoft.com/download) (version 6 or newer), then run:
+
+```bash
+dotnet build -c Release
+```
+
+The built mod is `bin/Release/TheCustomRoles.dll`.
+
+## Credits
+
+The Custom Roles is inspired by host-only mods such as [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles). It runs on [BepInEx](https://github.com/BepInEx/BepInEx), which is included in the full install pack under its own license.
+
+This is a fan-made mod. It is not affiliated with or endorsed by Innersloth. Among Us is a trademark of Innersloth.
