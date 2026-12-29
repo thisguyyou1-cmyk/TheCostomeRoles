@@ -129,7 +129,7 @@ internal static class Modes
             GameManager.Instance.LogicOptions.SyncOptions();
     }
 
-    public static void Restore()
+    public static void Restore(bool sync = true)
     {
         if (saved == null) return;
         var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
@@ -145,7 +145,7 @@ internal static class Modes
             options.NumShortTasks = saved.Short;
             options.NumLongTasks = saved.Long;
             foreach (var (role, count, chance) in saved.Roles) options.RoleOptions.SetRoleRate(role, count, chance);
-            if (GameManager.Instance != null && GameManager.Instance.LogicOptions != null && Net.IsHost)
+            if (sync && GameManager.Instance != null && GameManager.Instance.LogicOptions != null && Net.IsHost)
                 GameManager.Instance.LogicOptions.SyncOptions();
         }
         saved = null;
@@ -276,5 +276,28 @@ internal static class StartGameHostPatch
     public static void Prefix() => Guard.Run("StartGameHost", () =>
     {
         if (Round.Allowed && !Modes.Prepared) Modes.Prepare();
+    });
+}
+
+[HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.UpdateMapImage))]
+internal static class MapImagePatch
+{
+    public static void Prefix(GameStartManager __instance, [HarmonyArgument(0)] ref MapNames map)
+    {
+        if (__instance.AllMapIcons == null) return;
+        foreach (var icon in __instance.AllMapIcons)
+            if (icon != null && icon.Name == map) return;
+        map = MapNames.Skeld;
+    }
+}
+
+[HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Start))]
+internal static class LobbyRestorePatch
+{
+    public static void Prefix() => Guard.Run("LobbyRestore", () =>
+    {
+        Modes.Restore(false);
+        var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
+        if (options != null && Net.IsHost && options.MapId == (byte)MapNames.Dleks) options.MapId = (byte)MapNames.Skeld;
     });
 }

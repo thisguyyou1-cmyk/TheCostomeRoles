@@ -962,6 +962,7 @@ internal static class GameEndPatch
 {
     public static void Postfix() => Guard.Run("GameEnd", () =>
     {
+        Modes.Restore(false);
         Game.Active = false;
         Game.Ended = true;
         Visuals.ClearBanner();

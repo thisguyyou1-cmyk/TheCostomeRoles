@@ -25,6 +25,18 @@ internal static class StartButtons
         var state = manager.startState;
         var counting = state == GameStartManager.StartingStates.Countdown;
         var idle = state == GameStartManager.StartingStates.NotStarting;
+
+        if (idle && GameData.Instance != null)
+        {
+            var start = manager.StartButton;
+            if (!start.gameObject.activeSelf) start.gameObject.SetActive(true);
+            var ready = GameData.Instance.PlayerCount >= manager.MinPlayers;
+            if (ready && !start.enabled)
+            {
+                start.SetButtonEnableState(true);
+                manager.LastPlayerCount = -1;
+            }
+        }
         var visible = idle || counting;
 
         var show = visible && (counting || manager.StartButton.gameObject.activeSelf);
@@ -64,7 +76,7 @@ internal static class StartButtons
         stopEnabled = true;
         var start = manager.StartButton.transform;
         var size = new Vector2(2f, 0.6f);
-        var collider = manager.StartButton.GetComponent<Collider2D>();
+        var collider = manager.StartButton.GetComponentInChildren<Collider2D>(true);
         if (collider != null)
         {
             var box = collider.TryCast<BoxCollider2D>();
@@ -73,7 +85,7 @@ internal static class StartButtons
 
         var scale = 0.6f;
         var offsetX = size.x * start.localScale.x * 0.27f;
-        var offsetY = size.y * start.localScale.y * 0.95f;
+        var offsetY = size.y * start.localScale.y * 1.05f;
 
         force = Clone(manager, "ForceStartButton", "FORCE START", new Color(0.95f, 0.6f, 0.1f),
             start.localPosition + new Vector3(-offsetX, offsetY, 0f), scale, ForceStart);
@@ -90,6 +102,10 @@ internal static class StartButtons
         var s = source.transform.localScale;
         button.transform.localScale = new Vector3(s.x * scale * 0.85f, s.y * scale, s.z);
         button.gameObject.SetActive(true);
+        var aspect = button.GetComponent<AspectPosition>();
+        if (aspect != null) Object.DestroyImmediate(aspect);
+        button.transform.localPosition = position;
+        button.Colliders = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Collider2D>(button.GetComponentsInChildren<Collider2D>(true).ToArray());
 
         foreach (var glyph in button.GetComponentsInChildren<ActionMapGlyphDisplay>(true))
             glyph.gameObject.SetActive(false);
@@ -126,9 +142,10 @@ internal static class StartButtons
 
         if (manager.GameSizePopup != null) manager.GameSizePopup.SetActive(false);
         AmongUsClient.Instance.KickNotJoinedPlayers();
-        manager.MinPlayers = 1;
+        Practice.Sync();
         manager.startState = GameStartManager.StartingStates.Countdown;
         manager.countDownTimer = 0f;
+        manager.FinallyBegin();
     }
 
     public static void Stop()

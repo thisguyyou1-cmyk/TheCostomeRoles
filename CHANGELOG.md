@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.6
+
+### Fixed
+- Fixed a glitch where the Start button could stop working.
+- The Start button now turns back on by itself once enough players are in the lobby.
+- Force Start now starts the game immediately and reliably.
+- The lobby's map setting is restored as soon as a game ends, so a leftover map can't block the next start.
+
 ## 1.6.5
 
 ### Fixed

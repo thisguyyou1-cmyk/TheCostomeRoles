@@ -5,12 +5,13 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.6.5
+## What's new in 1.6.6
 
 ### Fixed
-- Fixed a bug where all of your buttons could stop working with some roles that have a kill button.
-- The custom ability button now hides whenever the rest of the game buttons are hidden.
-- The kill button for roles like the Sheriff now goes away when you die.
+- Fixed a glitch where the Start button could stop working.
+- The Start button now turns back on by itself once enough players are in the lobby.
+- Force Start now starts the game immediately and reliably.
+- The lobby's map setting is restored as soon as a game ends, so a leftover map can't block the next start.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
