@@ -113,7 +113,8 @@ internal static class AbilityButtons
         Ability? ability = null;
         var show = Plugin.CustomButtons.Value && Guard.Live && Game.Started && Modes.IsClassic
             && Net.Alive(me) && state != null && Abilities.TryGetValue(state.Role, out ability)
-            && !Game.InMeeting && !Game.AfterMeeting && MeetingHud.Instance == null && ExileController.Instance == null;
+            && !Game.InMeeting && !Game.AfterMeeting && MeetingHud.Instance == null && ExileController.Instance == null
+            && hud.ReportButton != null && hud.ReportButton.gameObject.activeInHierarchy;
 
         if (!show || ability == null || state == null || me == null)
         {
@@ -195,13 +196,10 @@ internal static class AbilityButtons
         if (button.commsDown != null) button.commsDown.SetActive(false);
         button.graphic.sprite = Icon();
         button.graphic.SetCooldownNormalizedUvs();
-        if (button.buttonLabelText != null) Visuals.Untranslate(button.buttonLabelText);
         var passive = button.GetComponent<PassiveButton>();
         passive.OnClick = new Button.ButtonClickedEvent();
         passive.OnClick.AddListener((Action)(() => Guard.Run("AbilityButton", Click)));
         button.ToggleVisible(true);
-        var grid = source.transform.parent.GetComponent<GridArrange>();
-        if (grid != null) grid.ArrangeChilds();
         readyAt = Time.time + 5f;
     }
 
@@ -251,11 +249,7 @@ internal static class AbilityButtons
             CustomRole.Miner => "MINE",
             _ => "KILL",
         };
-        if (kill.buttonLabelText.text != label)
-        {
-            Visuals.Untranslate(kill.buttonLabelText);
-            kill.buttonLabelText.text = label;
-        }
+        if (kill.buttonLabelText.text != label) kill.buttonLabelText.text = label;
         var color = Modes.IsClassic ? RoleCatalog.ColorOf(role) : Modes.Color(Modes.Current);
         if (kill.buttonLabelText.color != color) kill.buttonLabelText.color = color;
     }

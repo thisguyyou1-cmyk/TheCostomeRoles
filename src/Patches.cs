@@ -325,8 +325,13 @@ internal static class HostKill
     public static void Update()
     {
         var local = PlayerControl.LocalPlayer;
-        if (!Net.Alive(local) || !Game.HasDesyncKill(local)) return;
         if (!HudManager.InstanceExists || HudManager.Instance.KillButton == null) return;
+        if (!Net.Alive(local) || !Game.HasDesyncKill(local))
+        {
+            if (local != null && local.Data != null && local.Data.IsDead && Game.HasDesyncKill(local) && HudManager.Instance.KillButton.gameObject.activeSelf)
+                HudManager.Instance.KillButton.ToggleVisible(false);
+            return;
+        }
         if (Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null || IntroCutscene.Instance != null) return;
 
         var button = HudManager.Instance.KillButton;

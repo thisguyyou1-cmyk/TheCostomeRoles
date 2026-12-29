@@ -5,12 +5,12 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.6.4
+## What's new in 1.6.5
 
-### New
-- Added a **Custom Roles Settings** button inside the regular Among Us settings. From there you can turn the mod off and back on.
-- Added custom ability buttons for roles like Medic, Oracle, Inspector, Bodyguard, and Arsonist. Stand near a player and click the button or press **F**.
-- Kill buttons now show a label for your role, such as SHOOT for the Sheriff and BITE for the Vampire.
+### Fixed
+- Fixed a bug where all of your buttons could stop working with some roles that have a kill button.
+- The custom ability button now hides whenever the rest of the game buttons are hidden.
+- The kill button for roles like the Sheriff now goes away when you die.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->

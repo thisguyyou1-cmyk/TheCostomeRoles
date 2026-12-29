@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.5
+
+### Fixed
+- Fixed a bug where all of your buttons could stop working with some roles that have a kill button.
+- The custom ability button now hides whenever the rest of the game buttons are hidden.
+- The kill button for roles like the Sheriff now goes away when you die.
+
 ## 1.6.4
 
 ### New
