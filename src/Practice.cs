@@ -33,14 +33,27 @@ internal static class Practice
             if (any && !warned && LobbyMessages.At <= 0f)
             {
                 warned = true;
-                Net.Whisper(PlayerControl.LocalPlayer, "Practice bots and the practice computer only work in a local lobby. Go to Play > Local and create a game to use them.");
+                Warn();
             }
             if (!any) warned = false;
             return;
         }
 
         if (GameStartManager.InstanceExists && GameStartManager.Instance.startState != GameStartManager.StartingStates.NotStarting) return;
+        Sync();
+    }
 
+    public static void Warn()
+    {
+        var text = "Bots can't be added to online lobbies because the Among Us servers block them. Use Play > Local to play with bots.";
+        if (PlayerControl.LocalPlayer != null) Net.Whisper(PlayerControl.LocalPlayer, text, "<#FF6666>Bots unavailable</color>");
+        if (HudManager.InstanceExists && HudManager.Instance.Notifier != null)
+            HudManager.Instance.Notifier.AddDisconnectMessage("Bots only work in a local lobby.");
+    }
+
+    public static void Sync()
+    {
+        if (!Local || !Net.IsHost || GameData.Instance == null || PlayerControl.LocalPlayer == null) return;
         var bots = Net.Players().Where(IsBot).ToList();
         if (!Enabled && bots.Count == 0) return;
         var wanted = Enabled ? RoleCatalog.BotCount.Int : 0;
@@ -54,7 +67,17 @@ internal static class Practice
             Remove(bot);
         }
         for (var i = bots.Count; i < wanted; i++)
-            if (!Spawn(i)) break;
+        {
+            try
+            {
+                if (!Spawn(i)) break;
+            }
+            catch (Exception ex)
+            {
+                Plugin.Error("SpawnBot", ex);
+                break;
+            }
+        }
     }
 
     private static bool Spawn(int index)
@@ -63,18 +86,30 @@ internal static class Practice
         var id = GameData.Instance.GetAvailableId();
         if (id < 0 || id > 14) return false;
 
+        var used = Net.Players().Select(p => p.Data.DefaultOutfit.ColorId).ToHashSet();
+        var color = Enumerable.Range(0, CustomColors.VanillaCount).FirstOrDefault(c => !used.Contains(c));
+        var name = Prefix + id;
+
         var bot = Object.Instantiate(client.PlayerPrefab);
         bot.PlayerId = (byte)id;
         bot.isDummy = true;
         var data = GameData.Instance.AddDummy(bot);
+
+        var outfit = data.DefaultOutfit;
+        outfit.PlayerName = name;
+        outfit.ColorId = color;
+        outfit.HatId = HatData.EmptyId;
+        outfit.PetId = PetData.EmptyId;
+        outfit.SkinId = SkinData.EmptyId;
+        outfit.VisorId = VisorData.EmptyId;
+        outfit.NamePlateId = NamePlateData.EmptyId;
+        data.PlayerLevel = 0;
+
         client.Spawn(data, -2, SpawnFlags.None);
         client.Spawn(bot, -2, SpawnFlags.None);
         bot.isDummy = true;
 
-        var used = Net.Players().Where(p => p.PlayerId != bot.PlayerId).Select(p => p.Data.DefaultOutfit.ColorId).ToHashSet();
-        var color = Enumerable.Range(0, CustomColors.VanillaCount).FirstOrDefault(c => !used.Contains(c));
-
-        bot.SetName(Prefix + id);
+        bot.SetName(name);
         bot.SetColor(color);
         bot.SetHat(HatData.EmptyId, color);
         bot.SetPet(PetData.EmptyId, color);
@@ -83,13 +118,7 @@ internal static class Practice
         bot.SetNamePlate(NamePlateData.EmptyId);
         bot.SetLevel(0);
         data.RpcSetTasks(new Il2CppStructArray<byte>(0));
-
-        if (data.IsIncomplete)
-        {
-            Plugin.Instance.Log.LogWarning("Practice bot data was incomplete, so the bot was removed.");
-            Remove(bot);
-            return false;
-        }
+        data.MarkDirty();
 
         var behaviour = bot.GetComponent<DummyBehaviour>();
         if (behaviour != null) behaviour.enabled = true;
@@ -98,6 +127,7 @@ internal static class Practice
         var spot = host + new Vector2(((index % 5) - 2) * 0.6f, -0.8f - (index / 5) * 0.5f);
         bot.transform.position = spot;
         if (bot.NetTransform != null) bot.NetTransform.SnapTo(spot);
+        Plugin.Instance.Log.LogInfo($"Spawned practice bot {name}.");
         return true;
     }
 
@@ -220,7 +250,7 @@ internal static class BotVotePatch
     {
         if (!Practice.Active || RoleCatalog.BotVotes.Int == 2) return true;
         var meeting = MeetingHud.Instance;
-        var bot = __instance.myPlayer;
+        var bot = __instance.Player;
         if (meeting == null || !Net.Alive(bot)) return false;
         if (meeting.state is not (MeetingHud.MeetingStates.NotVoted or MeetingHud.MeetingStates.Voted)) return false;
         if (meeting.DidVote(bot.PlayerId) || Time.time < nextVote) return false;
@@ -241,4 +271,15 @@ internal static class BotVotePatch
         meeting.CmdCastVote(bot.PlayerId, vote);
         return false;
     }
+}
+
+[HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.BeginGame))]
+internal static class BotBeginPatch
+{
+    public static void Prefix() => Guard.Run("BotBegin", () =>
+    {
+        if (!Net.IsHost) return;
+        if (Practice.Local) Practice.Sync();
+        else if (Practice.Enabled) Practice.Warn();
+    });
 }

@@ -9,7 +9,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string Id = "the.custom.roles";
     public const string Name = "The Custom Roles";
-    public const string Version = "1.6.2";
+    public const string Version = "1.6.3";
 
     public static Plugin Instance { get; private set; } = null!;
 

@@ -58,6 +58,7 @@ internal static class Game
     public static float NextArrow;
     public static bool VoteDone;
     public static bool AfterMeeting;
+    public static int StartCount;
     public static string PracticeNotice = "";
     public static readonly Dictionary<byte, byte> BlackoutFix = new();
 
@@ -188,6 +189,7 @@ internal static class Game
             InitState(player, Role(player));
 
         Active = true;
+        StartCount = players.Count;
         FirstMeeting = true;
         Plugin.Instance.Log.LogInfo("Roles: " + string.Join(", ", players.Select(p => $"{Net.Name(p)}={RoleCatalog.NameOf(Role(p))}")));
     }
@@ -926,6 +928,14 @@ internal static class Game
         var impostors = alive.Count(p => Team(p.PlayerId) == RoleTeam.Impostor);
         var killers = alive.Where(p => IsNeutralKiller(Role(p))).ToList();
         var others = alive.Count - impostors - killers.Count;
+
+        if (StartCount <= 2)
+        {
+            if (alive.Count > 1) return;
+            if (impostors == 0) EndTeam(RoleTeam.Crew, GameOverReason.CrewmatesByVote);
+            else EndTeam(RoleTeam.Impostor, GameOverReason.ImpostorsByKill);
+            return;
+        }
 
         if (killers.Count > 0)
         {

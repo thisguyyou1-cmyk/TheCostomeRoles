@@ -5,16 +5,15 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.6.2
+## What's new in 1.6.3
 
 ### New
-- Added 13 crewmate colors to the color picker: Aqua, Navy, Wine, Olive, Hot Pink, Mango, Periwinkle, Highlighter, Peach, Indigo, Mint, Gold, and Lavender.
-- These colors only show on your own screen. Other players see the closest normal color.
+- Type `/RoleName` or `/cmd RoleName`, such as `/jester`, to see what that role does.
 
 ### Fixed
-- Typing an unknown `/cmd` command now tells you it wasn't recognized.
-- Choosing Sprinter on the practice computer after finishing your tasks now gives you the kill button right away.
-- A Bodyguard no longer keeps guarding a player who is already dead.
+- Practice bots are now created more reliably and are added before the game starts.
+- Games with only two players no longer end right away.
+- Turning on bots in an online lobby now shows a clearer warning, because online servers block bots.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -103,7 +102,7 @@ Start commands with `/cmd` so other players cannot see them.
 | `/cmd help` | Lists the commands |
 | `/cmd myrole` | Shows your own role in a private message |
 | `/cmd roles` | Lists the modded roles that are turned on |
-| `/cmd r Role` | Explains what a role does |
+| `/cmd RoleName` | Explains what that role does, for example `/cmd jester` |
 | `/cmd last` | Shows the last game's results |
 | `/cmd mode` | Shows the game mode. The host can change it with `/mode Name` |
 | `/cmd id` | Lists player numbers, which you can use instead of names |

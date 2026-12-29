@@ -25,6 +25,16 @@ internal static class Commands
         var command = (space < 0 ? text[1..] : text[1..space]).ToLowerInvariant();
         var args = space < 0 ? "" : text[(space + 1)..].Trim();
         if (command is "m" or "mr" or "role") command = "myrole";
+        if (command == "oracle" && args.Length == 0 && !(Game.Active && Game.Role(sender) == CustomRole.Oracle))
+        {
+            command = "r";
+            args = "Oracle";
+        }
+        if (!Known.Contains(command) && RoleCatalog.TryParse(text[1..], out var named))
+        {
+            command = "r";
+            args = RoleCatalog.NameOf(named);
+        }
         if (!Known.Contains(command))
         {
             if (!raw.Trim().StartsWith("/cmd", StringComparison.OrdinalIgnoreCase)) return false;
@@ -52,7 +62,7 @@ internal static class Commands
         switch (command)
         {
             case "help":
-                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd r Role explains a role.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\nUse /cmd so other players cannot see your commands.");
+                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd RoleName explains what that role does.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\nUse /cmd so other players cannot see your commands.");
                 return;
             case "r":
                 if (args.Length == 0) goto case "roles";

@@ -262,7 +262,11 @@ internal static class FinallyBeginPatch
 {
     public static void Prefix(GameStartManager __instance) => Guard.Run("FinallyBegin", () =>
     {
-        if (Round.Allowed && __instance.startState == GameStartManager.StartingStates.Countdown) Modes.Prepare();
+        if (Round.Allowed && __instance.startState == GameStartManager.StartingStates.Countdown)
+        {
+            Practice.Sync();
+            Modes.Prepare();
+        }
     });
 }
 

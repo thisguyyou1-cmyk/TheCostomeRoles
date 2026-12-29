@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.3
+
+### New
+- Type `/RoleName` or `/cmd RoleName`, such as `/jester`, to see what that role does.
+
+### Fixed
+- Practice bots are now created more reliably and are added before the game starts.
+- Games with only two players no longer end right away.
+- Turning on bots in an online lobby now shows a clearer warning, because online servers block bots.
+
 ## 1.6.2
 
 ### New
