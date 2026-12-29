@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.7
+
+### New
+- Public lobbies are now listed on The Custom Roles lobby board, so other players can find them.
+- The home screen shows a recommended lobby, and **Play > Online** has a **JOIN** button that fills in its code.
+- A **COPY INVITE** button and the `/invite` command copy your lobby code and server so you can share them anywhere.
+- You can add a Discord webhook in the config file to post your public lobbies to a Discord channel.
+
+### Fixed
+- Fixed a bug that could stop you from creating lobbies after uninstalling the mod. The hidden Dleks map and temporary game mode settings are no longer saved into Among Us's own settings.
+- Opening **Create Game** with the mod installed now repairs a saved Dleks map left by an older version.
+- The kill button for roles like the Sheriff now stays hidden when the rest of the game buttons are hidden.
+- Custom ability buttons can no longer be used while you can't move.
+
 ## 1.6.6
 
 ### Fixed

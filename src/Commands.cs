@@ -5,7 +5,7 @@ internal static class Commands
     private static readonly HashSet<string> Known = new()
     {
         "help", "roles", "myrole", "id", "shield", "check", "oracle", "swap", "guard",
-        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r", 
+        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r", "invite",
     };
 
     public static bool TryHandle(PlayerControl sender, string raw)
@@ -106,6 +106,11 @@ internal static class Commands
                     var names = RoleCatalog.All.Where(r => r.Team == team && r.Count > 0 && r.Chance > 0).Select(r => r.Name);
                     Net.Whisper(sender, string.Join(", ", names), RoleCatalog.Paint(RoleCatalog.TeamColor(team), RoleCatalog.TeamName(team) + " roles"));
                 }
+                return;
+            case "invite":
+                if (!sender.AmOwner) Reply(sender, "Only the host can copy a lobby invite.");
+                else if (LobbyBoard.Code() == null) Reply(sender, "Invites only work in online lobbies.");
+                else LobbyBoard.CopyInvite();
                 return;
             case "id":
                 Reply(sender, string.Join(", ", Net.Players().Select(p => $"{p.PlayerId} {Net.Name(p)}")));

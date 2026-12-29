@@ -172,7 +172,7 @@ internal static class AbilityButtons
     private static void Click()
     {
         var me = PlayerControl.LocalPlayer;
-        if (!Guard.Live || !Net.Alive(me) || Time.time < readyAt) return;
+        if (!Guard.Live || !Net.Alive(me) || Time.time < readyAt || !me.CanMove || Game.InMeeting) return;
         var state = Game.State(me.PlayerId);
         if (state == null || !Abilities.TryGetValue(state.Role, out var ability)) return;
         var ignite = state.Role == CustomRole.Arsonist && Net.AlivePlayers().All(p => p.PlayerId == me.PlayerId || state.Marks.Contains(p.PlayerId));

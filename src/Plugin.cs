@@ -10,7 +10,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string Id = "the.custom.roles";
     public const string Name = "The Custom Roles";
-    public const string Version = "1.6.6";
+    public const string Version = "1.6.7";
 
     public static Plugin Instance { get; private set; } = null!;
     public static ConfigEntry<bool> Enabled { get; private set; } = null!;
@@ -18,7 +18,7 @@ public sealed class Plugin : BasePlugin
 
     private static Harmony? mod;
     private static bool active;
-    private static readonly HashSet<Type> Always = new() { typeof(ModSettingsPatch), typeof(ModSettingsClosePatch), typeof(ModToggleTextPatch), typeof(ModSwitchPatch), typeof(ModSwitchMenuPatch) };
+    private static readonly HashSet<Type> Always = new() { typeof(ModSettingsPatch), typeof(ModSettingsClosePatch), typeof(ModToggleTextPatch), typeof(ModSwitchPatch), typeof(ModSwitchMenuPatch), typeof(CreateGamePatch) };
 
     public static bool IsActive => active;
 
@@ -28,6 +28,7 @@ public sealed class Plugin : BasePlugin
         Enabled = Config.Bind("Client", "ModEnabled", true, "Turns The Custom Roles on or off.");
         CustomButtons = Config.Bind("Client", "CustomButtons", true, "Shows custom ability buttons.");
         RoleCatalog.Load(Config);
+        LobbyBoard.Load(Config);
 
         var settings = new Harmony(Id + ".settings");
         foreach (var type in Always)
@@ -73,6 +74,9 @@ public sealed class Plugin : BasePlugin
         {
             if (Practice.Local && LobbyBehaviour.Instance != null) Practice.RemoveAll();
             Modes.Restore();
+            Modes.CleanSavedOptions();
+            LobbyBoard.Close();
+            LobbyBoardMenu.Clear();
             Visuals.ClearBanner();
             AbilityButtons.Clear();
             StartButtons.Clear();

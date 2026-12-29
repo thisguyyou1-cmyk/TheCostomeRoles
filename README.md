@@ -5,13 +5,19 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.6.6
+## What's new in 1.6.7
+
+### New
+- Public lobbies are now listed on The Custom Roles lobby board, so other players can find them.
+- The home screen shows a recommended lobby, and **Play > Online** has a **JOIN** button that fills in its code.
+- A **COPY INVITE** button and the `/invite` command copy your lobby code and server so you can share them anywhere.
+- You can add a Discord webhook in the config file to post your public lobbies to a Discord channel.
 
 ### Fixed
-- Fixed a glitch where the Start button could stop working.
-- The Start button now turns back on by itself once enough players are in the lobby.
-- Force Start now starts the game immediately and reliably.
-- The lobby's map setting is restored as soon as a game ends, so a leftover map can't block the next start.
+- Fixed a bug that could stop you from creating lobbies after uninstalling the mod. The hidden Dleks map and temporary game mode settings are no longer saved into Among Us's own settings.
+- Opening **Create Game** with the mod installed now repairs a saved Dleks map left by an older version.
+- The kill button for roles like the Sheriff now stays hidden when the rest of the game buttons are hidden.
+- Custom ability buttons can no longer be used while you can't move.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -42,6 +48,21 @@ Download `TheCustomRoles.dll` from the latest release and use it to replace `Bep
 ### Uninstall
 
 Delete `BepInEx/plugins/TheCustomRoles.dll`. To remove BepInEx completely, also delete `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`, and the `BepInEx` and `dotnet` folders.
+
+### Can't create a lobby after uninstalling?
+
+Older versions could save the hidden Dleks map into Among Us's settings. To fix it, install the latest version of the mod, start Among Us, and open **Play > Online > Create Game** once. Then you can uninstall again. You can also close Among Us and delete `settings.amogus` from `%USERPROFILE%\AppData\LocalLow\Innersloth\Among Us`, which resets your Among Us settings.
+
+## Public lobbies
+
+Among Us does not show modded lobbies in the normal **Find Game** list. To help people find your game, The Custom Roles lists your lobby on its own lobby board whenever the lobby is set to **Public**.
+
+- Only the lobby code, server, player count, map, and game mode are shared. Your name is not shared.
+- The board uses the public ntfy.sh message service.
+- Players with the mod see a recommended lobby on the home screen and can join it with the **JOIN** button under **Play > Online**.
+- Turn sharing off with **Share Public Lobby** in **Custom Roles Settings**.
+- Click **COPY INVITE** above the Start button, or type `/invite`, to copy an invite for friends.
+- To post public lobbies to your own Discord server, paste a Discord webhook URL into `DiscordWebhook` in `BepInEx/config/the.custom.roles.cfg`.
 
 ## Settings
 
@@ -111,6 +132,7 @@ Start commands with `/cmd` so other players cannot see them.
 | `/cmd RoleName` | Explains what that role does, for example `/cmd jester` |
 | `/cmd last` | Shows the last game's results |
 | `/cmd mode` | Shows the game mode. The host can change it with `/mode Name` |
+| `/invite` | The host copies a lobby invite |
 | `/cmd id` | Lists player numbers, which you can use instead of names |
 
 Role abilities are used during meetings. Your role description tells you which command to use.

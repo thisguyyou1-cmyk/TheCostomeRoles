@@ -129,6 +129,68 @@ internal static class Modes
             GameManager.Instance.LogicOptions.SyncOptions();
     }
 
+    public static void SaveSafely(NormalGameOptionsV12 target, Action save)
+    {
+        var map = target.MapId;
+        var cooldown = target.KillCooldown;
+        var speed = target.PlayerSpeedMod;
+        var crew = target.CrewLightMod;
+        var imp = target.ImpostorLightMod;
+        var imps = target.NumImpostors;
+        var common = target.NumCommonTasks;
+        var shorts = target.NumShortTasks;
+        var longs = target.NumLongTasks;
+        var roles = new List<(RoleTypes Role, int Count, int Chance)>();
+        try
+        {
+            if (saved != null)
+            {
+                target.MapId = saved.Map;
+                target.KillCooldown = saved.Cooldown;
+                target.PlayerSpeedMod = saved.Speed;
+                target.CrewLightMod = saved.CrewLight;
+                target.ImpostorLightMod = saved.ImpLight;
+                target.NumImpostors = saved.Impostors;
+                target.NumCommonTasks = saved.Common;
+                target.NumShortTasks = saved.Short;
+                target.NumLongTasks = saved.Long;
+                foreach (var (role, count, chance) in saved.Roles)
+                {
+                    roles.Add((role, target.RoleOptions.GetNumPerGame(role), target.RoleOptions.GetChancePerGame(role)));
+                    target.RoleOptions.SetRoleRate(role, count, chance);
+                }
+            }
+            if (target.MapId == (byte)MapNames.Dleks || target.MapId > (byte)MapNames.Fungle) target.MapId = (byte)MapNames.Skeld;
+            save();
+        }
+        finally
+        {
+            target.MapId = map;
+            target.KillCooldown = cooldown;
+            target.PlayerSpeedMod = speed;
+            target.CrewLightMod = crew;
+            target.ImpostorLightMod = imp;
+            target.NumImpostors = imps;
+            target.NumCommonTasks = common;
+            target.NumShortTasks = shorts;
+            target.NumLongTasks = longs;
+            foreach (var (role, count, chance) in roles) target.RoleOptions.SetRoleRate(role, count, chance);
+        }
+    }
+
+    public static void CleanSavedOptions()
+    {
+        var manager = GameOptionsManager.Instance;
+        if (manager == null) return;
+        var host = manager.normalGameHostOptions;
+        if (host == null) return;
+        if (host.MapId != (byte)MapNames.Dleks && host.MapId <= (byte)MapNames.Fungle) return;
+        host.MapId = (byte)MapNames.Skeld;
+        manager.SaveNormalHostOptions();
+        var current = manager.currentNormalGameOptions;
+        if (current != null && current.MapId == (byte)MapNames.Dleks) current.MapId = (byte)MapNames.Skeld;
+    }
+
     public static void Restore(bool sync = true)
     {
         if (saved == null) return;
@@ -299,5 +361,38 @@ internal static class LobbyRestorePatch
         Modes.Restore(false);
         var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
         if (options != null && Net.IsHost && options.MapId == (byte)MapNames.Dleks) options.MapId = (byte)MapNames.Skeld;
+    });
+}
+
+[HarmonyPatch(typeof(GameOptionsManager), nameof(GameOptionsManager.SaveNormalHostOptions))]
+internal static class SaveHostOptionsPatch
+{
+    private static bool saving;
+
+    public static bool Prefix(GameOptionsManager __instance)
+    {
+        if (saving || __instance.normalGameHostOptions == null) return true;
+        saving = true;
+        try
+        {
+            Modes.SaveSafely(__instance.normalGameHostOptions, () => __instance.SaveNormalHostOptions());
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Error("SaveHostOptions", ex);
+            return true;
+        }
+        finally { saving = false; }
+    }
+}
+
+[HarmonyPatch(typeof(CreateGameMapPicker), nameof(CreateGameMapPicker.Initialize))]
+internal static class CreateGamePatch
+{
+    public static void Prefix() => Guard.Run("CreateGame", () =>
+    {
+        Modes.Restore(false);
+        Modes.CleanSavedOptions();
     });
 }

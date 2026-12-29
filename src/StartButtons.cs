@@ -11,6 +11,7 @@ internal static class StartButtons
     private static GameStartManager? owner;
     private static PassiveButton? force;
     private static PassiveButton? stop;
+    private static PassiveButton? invite;
 
     public static void Update(GameStartManager manager)
     {
@@ -42,6 +43,7 @@ internal static class StartButtons
         var show = visible && (counting || manager.StartButton.gameObject.activeSelf);
         Show(force!, show);
         Show(stop!, show);
+        if (invite != null) Show(invite, show && LobbyBoard.Code() != null);
         if (stopEnabled != counting)
         {
             stopEnabled = counting;
@@ -53,7 +55,8 @@ internal static class StartButtons
     {
         if (force != null) Object.Destroy(force.gameObject);
         if (stop != null) Object.Destroy(stop.gameObject);
-        force = stop = null;
+        if (invite != null) Object.Destroy(invite.gameObject);
+        force = stop = invite = null;
         owner = null;
     }
 
@@ -61,6 +64,7 @@ internal static class StartButtons
     {
         if (force != null) force.gameObject.SetActive(false);
         if (stop != null) stop.gameObject.SetActive(false);
+        if (invite != null) invite.gameObject.SetActive(false);
     }
 
     private static bool stopEnabled = true;
@@ -91,6 +95,8 @@ internal static class StartButtons
             start.localPosition + new Vector3(-offsetX, offsetY, 0f), scale, ForceStart);
         stop = Clone(manager, "StopStartButton", "STOP", new Color(0.85f, 0.15f, 0.15f),
             start.localPosition + new Vector3(offsetX, offsetY, 0f), scale, Stop);
+        invite = Clone(manager, "CopyInviteButton", "COPY INVITE", new Color(0.2f, 0.6f, 0.3f),
+            start.localPosition + new Vector3(0f, offsetY + size.y * start.localScale.y * 0.7f, 0f), scale, LobbyBoard.CopyInvite);
     }
 
     private static PassiveButton Clone(GameStartManager manager, string name, string text, Color color, Vector3 position, float scale, Action onClick)

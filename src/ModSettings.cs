@@ -70,6 +70,7 @@ internal static class ModSettings
             ("Show Player Numbers", () => RoleCatalog.ShowIds.On, v => RoleCatalog.ShowIds.Value = v ? 1 : 0),
             ("Role Info at Start", () => RoleCatalog.ShowRoleInfo.On, v => RoleCatalog.ShowRoleInfo.Value = v ? 1 : 0),
             ("Modded Game Notice", () => RoleCatalog.ModNotice.On, v => RoleCatalog.ModNotice.Value = v ? 1 : 0),
+            ("Share Public Lobby", () => RoleCatalog.ShareLobby.On, v => RoleCatalog.ShareLobby.Value = v ? 1 : 0),
         };
 
         for (var i = 0; i < items.Count; i++)

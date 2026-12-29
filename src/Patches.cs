@@ -67,7 +67,8 @@ internal static class DisconnectPatch
 {
     public static void Postfix() => Guard.Run("Disconnect", () =>
     {
-        Modes.Restore();
+        Modes.Restore(false);
+        LobbyBoard.Close();
         Game.Reset();
         RpcQueue.Clear();
         ChatQueue.Clear();
@@ -96,7 +97,7 @@ internal static class VanillaRoles
         var options = manager.CurrentGameOptions.RoleOptions;
         if (options == null) return;
         foreach (var role in Roles) options.SetRoleRate(role, 0, 0);
-        manager.GameHostOptions = manager.CurrentGameOptions;
+        if (!Modes.Prepared) manager.GameHostOptions = manager.CurrentGameOptions;
         if (GameManager.Instance != null && GameManager.Instance.LogicOptions != null)
             GameManager.Instance.LogicOptions.SyncOptions();
     }
@@ -293,6 +294,7 @@ internal static class TickPatch
         try
         {
             LobbyMessages.Tick();
+            Guard.Run("LobbyBoard", LobbyBoard.Tick);
             Practice.Tick();
             EndQueue.Tick();
             ChatQueue.Tick();
@@ -334,7 +336,9 @@ internal static class HostKill
         }
         if (Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null || IntroCutscene.Instance != null) return;
 
-        var button = HudManager.Instance.KillButton;
+        var hud = HudManager.Instance;
+        if (hud.ReportButton != null && !hud.ReportButton.gameObject.activeInHierarchy) return;
+        var button = hud.KillButton;
         if (local.Data.Role != null) local.Data.Role.CanUseKillButton = true;
         button.ToggleVisible(true);
 

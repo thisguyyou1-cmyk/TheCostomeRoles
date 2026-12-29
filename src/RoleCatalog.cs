@@ -297,6 +297,7 @@ internal static class RoleCatalog
     public static RoleOption ShowIds = RoleOption.Toggle("showIds", "Show player numbers in meetings", true);
     public static RoleOption DeathReasons = RoleOption.Toggle("deathReasons", "Dead players see who killed whom", true);
     public static RoleOption RandomSpawn = RoleOption.Toggle("randomSpawn", "Random spawn points", false);
+    public static RoleOption ShareLobby = RoleOption.Toggle("shareLobby", "List public lobbies on the lobby board", true);
     public static RoleOption HostBanner = RoleOption.Toggle("hostBanner", "Show the host info banner", true);
 
     public static RoleOption Mode = RoleOption.Choice("gameMode", "Game mode", 0, "Classic", "Free For All", "Task Race", "Infection", "Chaos");
@@ -310,7 +311,7 @@ internal static class RoleCatalog
     public static RoleOption BotCount = RoleOption.Number("botCount", "Number of practice bots", 7, 1, 14, 1);
     public static RoleOption BotVotes = RoleOption.Choice("botVotes", "Practice bot votes", 0, "Same as me", "Skip", "Random");
 
-    public static RoleOption[] Global => new[] { PracticeBots, BotCount, BotVotes, PracticeComputer, FillRoles, DisableVanilla, MaxNeutrals, ShowRoleOnName, ShowTasks, ShowRoleInfo, ShowIds, DeathReasons, ModNotice, EjectText, AnnounceResults, RandomSpawn, HostBanner, MenuBackground };
+    public static RoleOption[] Global => new[] { PracticeBots, BotCount, BotVotes, PracticeComputer, FillRoles, DisableVanilla, MaxNeutrals, ShowRoleOnName, ShowTasks, ShowRoleInfo, ShowIds, DeathReasons, ModNotice, ShareLobby, EjectText, AnnounceResults, RandomSpawn, HostBanner, MenuBackground };
     public static RoleOption[] Modes => new[] { Mode, Map, ModeCooldown, ModeSpeed, ChaosSpeed };
 
     public static void Load(ConfigFile config)
