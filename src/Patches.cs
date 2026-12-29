@@ -40,7 +40,7 @@ internal static class PingPatch
 {
     public static void Postfix(PingTracker __instance)
     {
-        if (__instance.text != null) __instance.text.text += $"\n<color=#FFD54A>{Plugin.Name}</color>";
+        if (__instance.text != null) __instance.text.text += $"\n<color=#FFD54A>{Plugin.Name}</color>{Qol.PingExtra()}";
     }
 }
 

@@ -5,7 +5,7 @@ internal static class Commands
     private static readonly HashSet<string> Known = new()
     {
         "help", "roles", "myrole", "id", "shield", "check", "oracle", "swap", "guard",
-        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r", "invite",
+        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r", "invite", "alive", "end",
     };
 
     public static bool TryHandle(PlayerControl sender, string raw)
@@ -62,7 +62,7 @@ internal static class Commands
         switch (command)
         {
             case "help":
-                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd RoleName explains what that role does.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\nUse /cmd so other players cannot see your commands.");
+                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd RoleName explains what that role does.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\n/cmd alive shows how many players are alive.\nUse /cmd so other players cannot see your commands.");
                 return;
             case "r":
                 if (args.Length == 0) goto case "roles";
@@ -111,6 +111,15 @@ internal static class Commands
                 if (!sender.AmOwner) Reply(sender, "Only the host can copy a lobby invite.");
                 else if (LobbyBoard.Code() == null) Reply(sender, "Invites only work in online lobbies.");
                 else LobbyBoard.CopyInvite();
+                return;
+            case "alive":
+                if (!Game.Active || Game.Ended) Reply(sender, "There is no game running.");
+                else Reply(sender, $"{Net.AlivePlayers().Count} of {Game.StartCount} players are alive. Game time: {Qol.Timer()}");
+                return;
+            case "end":
+                if (!sender.AmOwner) Reply(sender, "Only the host can end the game.");
+                else if (!Game.Active || Game.Ended) Reply(sender, "There is no game running.");
+                else Game.ForceEnd();
                 return;
             case "id":
                 Reply(sender, string.Join(", ", Net.Players().Select(p => $"{p.PlayerId} {Net.Name(p)}")));

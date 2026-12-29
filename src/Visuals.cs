@@ -151,8 +151,40 @@ internal static class Visuals
         var alive = Net.AlivePlayers().Count;
         var local = PlayerControl.LocalPlayer;
         var mine = local != null && Game.State(local.PlayerId) != null ? $"  |  {Game.RoleLabel(local)}" : "";
-        banner.text = $"{RoleCatalog.Paint(Modes.Color(Modes.Current), Modes.Name(Modes.Current))}  |  {alive} alive{mine}";
+        var timer = ModSettings.Current.Timer.Value ? $"  |  {Qol.Timer()}" : "";
+        banner.text = $"{RoleCatalog.Paint(Modes.Color(Modes.Current), Modes.Name(Modes.Current))}  |  {alive} alive{timer}{mine}";
     }
+
+    public static void EndScreen(EndGameManager __instance) => Guard.Run("EndScreen", () =>
+    {
+        if (Game.LastResult.Length == 0 || __instance.WinText == null) return;
+        var color = Game.LastColor;
+        Visuals.Untranslate(__instance.WinText);
+        __instance.WinText.color = color;
+        if (__instance.BackgroundBar != null) __instance.BackgroundBar.material.color = color;
+
+        var label = Object.Instantiate(__instance.WinText, __instance.WinText.transform.parent);
+        Visuals.Untranslate(label);
+        label.transform.position = __instance.WinText.transform.position + new Vector3(0f, -0.6f, 0f);
+        label.transform.localScale = Vector3.one * 0.55f;
+        label.alignment = TextAlignmentOptions.Center;
+        label.text = Game.LastWinner;
+        label.color = color;
+
+        var camera = Camera.main;
+        if (camera == null || Game.LastRoles.Count == 0 || !Modes.IsClassic) return;
+        var summary = Object.Instantiate(__instance.WinText, __instance.WinText.transform.parent);
+        Visuals.Untranslate(summary);
+        var corner = camera.ViewportToWorldPoint(new Vector3(0f, 1f, camera.nearClipPlane));
+        summary.transform.localScale = Vector3.one * 0.3f;
+        summary.alignment = TextAlignmentOptions.TopLeft;
+        summary.enableWordWrapping = false;
+        summary.rectTransform.pivot = new Vector2(0f, 1f);
+        summary.transform.position = new Vector3(corner.x + 0.2f, corner.y - 0.2f, -15f);
+        summary.color = Color.white;
+        summary.text = "<#FFD54A>Roles</color>\n" + string.Join("\n",
+            Game.LastRoles.OrderByDescending(r => r.Winner).Select(r => $"{(r.Winner ? "* " : "")}{r.Name}: {RoleCatalog.Colored(r.Role)}"));
+    });
 
     public static void ClearBanner()
     {
@@ -186,41 +218,6 @@ internal static class TaskPanelPatch
         var team = RoleCatalog.TeamOf(state.Role);
         var header = $"{RoleCatalog.Colored(state.Role, RoleCatalog.NameOf(state.Role))} ({RoleCatalog.Paint(RoleCatalog.TeamColor(team), RoleCatalog.TeamName(team))})\n<size=80%>{RoleCatalog.Describe(state.Role)}</size>\n";
         __instance.taskText.text = header + taskList;
-    });
-}
-
-[HarmonyPatch(typeof(EndGameManager), nameof(EndGameManager.SetEverythingUp))]
-internal static class EndScreenPatch
-{
-    public static void Postfix(EndGameManager __instance) => Guard.Run("EndScreen", () =>
-    {
-        if (Game.LastResult.Length == 0 || __instance.WinText == null) return;
-        var color = Game.LastColor;
-        Visuals.Untranslate(__instance.WinText);
-        __instance.WinText.color = color;
-        if (__instance.BackgroundBar != null) __instance.BackgroundBar.material.color = color;
-
-        var label = Object.Instantiate(__instance.WinText, __instance.WinText.transform.parent);
-        Visuals.Untranslate(label);
-        label.transform.position = __instance.WinText.transform.position + new Vector3(0f, -0.6f, 0f);
-        label.transform.localScale = Vector3.one * 0.55f;
-        label.alignment = TextAlignmentOptions.Center;
-        label.text = Game.LastWinner;
-        label.color = color;
-
-        var camera = Camera.main;
-        if (camera == null || Game.LastRoles.Count == 0 || !Modes.IsClassic) return;
-        var summary = Object.Instantiate(__instance.WinText, __instance.WinText.transform.parent);
-        Visuals.Untranslate(summary);
-        var corner = camera.ViewportToWorldPoint(new Vector3(0f, 1f, camera.nearClipPlane));
-        summary.transform.localScale = Vector3.one * 0.3f;
-        summary.alignment = TextAlignmentOptions.TopLeft;
-        summary.enableWordWrapping = false;
-        summary.rectTransform.pivot = new Vector2(0f, 1f);
-        summary.transform.position = new Vector3(corner.x + 0.2f, corner.y - 0.2f, -15f);
-        summary.color = Color.white;
-        summary.text = "<#FFD54A>Roles</color>\n" + string.Join("\n",
-            Game.LastRoles.OrderByDescending(r => r.Winner).Select(r => $"{(r.Winner ? "* " : "")}{r.Name}: {RoleCatalog.Colored(r.Role)}"));
     });
 }
 

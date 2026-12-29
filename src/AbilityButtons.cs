@@ -1,4 +1,5 @@
 using HarmonyLib;
+using MiraAPI.Utilities;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -141,7 +142,7 @@ internal static class AbilityButtons
 
         target = ability.NeedsTarget ? Nearest(me) : null;
         var remaining = Mathf.Max(0f, readyAt - Time.time);
-        button.SetCoolDown(remaining, Cooldown);
+        button.SetCooldownFormat(remaining, Cooldown, remaining < 10f ? "0.0" : "0");
         var usable = remaining <= 0f && uses != 0 && (!ability.NeedsTarget || target != null || label == "IGNITE") && me.CanMove;
         if (usable)
         {
@@ -151,23 +152,11 @@ internal static class AbilityButtons
         }
         else button.SetDisabled();
 
-        if (usable && Input.GetKeyDown(KeyCode.F) && !hud.Chat.IsOpenOrOpening) Click();
+        if (usable && Hotkeys.Pressed(Hotkeys.Ability)) Click();
     }
 
-    private static PlayerControl? Nearest(PlayerControl me)
-    {
-        PlayerControl? best = null;
-        var range = 2.5f;
-        foreach (var other in Net.AlivePlayers())
-        {
-            if (other.PlayerId == me.PlayerId || other.inVent) continue;
-            var d = Vector2.Distance(me.GetTruePosition(), other.GetTruePosition());
-            if (d > range) continue;
-            range = d;
-            best = other;
-        }
-        return best;
-    }
+    private static PlayerControl? Nearest(PlayerControl me) =>
+        Helpers.GetClosestPlayers(me, 2.5f, false).FirstOrDefault(p => Net.Alive(p) && !p.inVent);
 
     private static void Click()
     {

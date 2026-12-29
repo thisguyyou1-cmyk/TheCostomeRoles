@@ -340,6 +340,21 @@ internal static class RoleCatalog
         }
     }
 
+    public static void ResetRoles()
+    {
+        var config = Plugin.Instance.Config;
+        var save = config.SaveOnConfigSet;
+        config.SaveOnConfigSet = false;
+        foreach (var role in All)
+        {
+            role.Count = 1;
+            role.Chance = role.DefaultChance;
+            foreach (var option in role.Options) option.Value = option.Default;
+        }
+        config.SaveOnConfigSet = save;
+        config.Save();
+    }
+
     public static RoleInfo? Find(CustomRole role) => ById.TryGetValue(role, out var info) ? info : null;
 
     public static RoleInfo Info(CustomRole role) => ById[role];

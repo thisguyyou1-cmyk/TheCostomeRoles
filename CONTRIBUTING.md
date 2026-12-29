@@ -28,6 +28,9 @@ Open an issue. For bugs, say what you did, what you expected, and what happened.
 | `src/StartButtons.cs` | Force Start and Stop buttons |
 | `src/Practice.cs` | Practice bots |
 | `src/PracticeComputer.cs` | The practice computer |
+| `src/MiraBridge.cs` | Connects Mira API in host-only mode |
+| `src/SettingsTab.cs` | The mod settings tab |
+| `src/QualityOfLife.cs` | Hotkeys, auto start, and Mira events |
 | `src/CustomColors.cs` | Extra crewmate colors |
 | `src/ModSettings.cs` | Mod settings inside the Among Us settings |
 | `src/AbilityButtons.cs` | Custom ability buttons |

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.7.0
+
+### New
+- The mod now uses **Mira API** for its settings menu, hotkeys, and pop-up alerts. Only the host still needs to install it.
+- The mod settings are now a tab on the side of the Among Us settings menu.
+- **Auto Start** begins the game by itself once enough players join.
+- Hotkeys for your ability, showing your role, copying an invite, the practice computer, and the host banner. You can change them in **Remap Controls**.
+- Pop-up alerts show your role and what your abilities did.
+- A game timer on the host banner and an optional FPS counter.
+- A **Reset Roles** button and an **Open Config Folder** button in the settings.
+- `/cmd alive` shows how many players are alive, and the host can end a game with `/end`.
+
+### Improved
+- You can paste text into chat with **Ctrl+V**.
+- The small-lobby warning when starting a game is skipped.
+- Ability cooldowns show tenths of a second, and abilities can no longer target players through walls.
+- The Mira API settings tab lets you change the button size, the FPS limit, and sabotage flashes.
+- The server list is laid out in two columns.
+
 ## 1.6.8
 
 ### New

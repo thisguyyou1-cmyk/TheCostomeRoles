@@ -2,32 +2,45 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
+using MiraAPI;
+using MiraAPI.PluginLoading;
+using Reactor;
+using Reactor.Networking;
+using Reactor.Networking.Attributes;
 
 namespace TheCustomRoles;
 
 [BepInPlugin(Id, Name, Version)]
-public sealed class Plugin : BasePlugin
+[BepInDependency(ReactorPlugin.Id)]
+[BepInDependency(MiraApiPlugin.Id)]
+[ReactorModFlags(ModFlags.RequireOnHost)]
+public sealed class Plugin : BasePlugin, IMiraPlugin
 {
     public const string Id = "the.custom.roles";
     public const string Name = "The Custom Roles";
-    public const string Version = "1.6.8";
+    public const string Version = "1.7.0";
 
     public static Plugin Instance { get; private set; } = null!;
-    public static ConfigEntry<bool> Enabled { get; private set; } = null!;
-    public static ConfigEntry<bool> CustomButtons { get; private set; } = null!;
+    public static ConfigEntry<bool> Enabled => ModSettings.Current.Enabled;
+    public static ConfigEntry<bool> CustomButtons => ModSettings.Current.CustomButtons;
+
+    public string OptionsTitleText => Name;
+    public bool DisplayOnOptionsMenu => false;
+    public bool ForceRegisterEvents => false;
+    public ConfigFile GetConfigFile() => Config;
 
     private static Harmony? mod;
     private static bool active;
-    private static readonly HashSet<Type> Always = new() { typeof(ModSettingsPatch), typeof(ModSettingsClosePatch), typeof(ModToggleTextPatch), typeof(ModSwitchPatch), typeof(ModSwitchMenuPatch), typeof(CreateGamePatch) };
+    private static readonly HashSet<Type> Always = new() { typeof(ModSwitchPatch), typeof(ModSwitchMenuPatch), typeof(CreateGamePatch), typeof(ButtonScalePatch) };
 
     public static bool IsActive => active;
 
     public override void Load()
     {
         Instance = this;
-        Enabled = Config.Bind("Client", "ModEnabled", true, "Turns The Custom Roles on or off.");
-        CustomButtons = Config.Bind("Client", "CustomButtons", true, "Shows custom ability buttons.");
+        MiraBridge.Install();
         RoleCatalog.Load(Config);
+        ModSettings.Current.LinkOptions();
         LobbyBoard.Load(Config);
         BigLobbies.Load(Config);
         Platform.Check();

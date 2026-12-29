@@ -148,7 +148,7 @@ internal static class LobbyBoard
         {
             announced = client.GameId;
             Net.Whisper(PlayerControl.LocalPlayer,
-                "Your public lobby is now listed on The Custom Roles lobby board so other players can find it. Only the code, server, player count, map, and mode are shared. Turn this off in Custom Roles Settings. Type /invite to copy an invite.",
+                "Your public lobby is now listed on The Custom Roles lobby board so other players can find it. Only the code, server, player count, map, and mode are shared. Turn this off in The Custom Roles settings tab. Type /invite to copy an invite.",
                 "<#FFD54A>Public lobby shared</color>");
         }
 

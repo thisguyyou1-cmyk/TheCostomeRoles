@@ -231,13 +231,3 @@ internal static class PracticeButtonClickPatch
         return false;
     }
 }
-
-[HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
-internal static class PracticeKeyPatch
-{
-    public static void Postfix()
-    {
-        if (Input.GetKeyDown(KeyCode.F8) && Practice.Computer && Guard.Live && MeetingHud.Instance == null)
-            Guard.Run("PracticeKey", () => PracticeComputer.Open());
-    }
-}

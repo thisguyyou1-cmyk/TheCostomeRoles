@@ -4,21 +4,27 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 
 **[Download the latest release](../../releases/latest)**
 
+> **Discord coming soon!** A Discord server for The Custom Roles is on the way.
+
 <!-- PATCHNOTES -->
-## What's new in 1.6.8
+## What's new in 1.7.0
 
 ### New
-- Added a **Lobby size** setting that lets you raise the player limit up to 100. It works in local games and on the new **Modded** servers (MNA, MEU, and MAS).
-- In bigger lobbies, scroll or use the arrow keys to flip through pages in meetings, vitals, and the shapeshifter menu.
-- Bigger lobbies hand out more copies of each role, and you can now have up to 20 neutrals and 99 practice bots.
+- The mod now uses **Mira API** for its settings menu, hotkeys, and pop-up alerts. Only the host still needs to install it.
+- The mod settings are now a tab on the side of the Among Us settings menu.
+- **Auto Start** begins the game by itself once enough players join.
+- Hotkeys for your ability, showing your role, copying an invite, the practice computer, and the host banner. You can change them in **Remap Controls**.
+- Pop-up alerts show your role and what your abilities did.
+- A game timer on the host banner and an optional FPS counter.
+- A **Reset Roles** button and an **Open Config Folder** button in the settings.
+- `/cmd alive` shows how many players are alive, and the host can end a game with `/end`.
 
 ### Improved
-- The full install pack now starts faster and no longer opens the black console window.
-- On Epic Games, the mod warns you if Among Us was started outside the Epic Games Launcher or if it can't save settings in the game folder.
-- The mod does less work every frame and sends fewer name updates.
-
-### Fixed
-- Role names and private messages now reach other players in local games.
+- You can paste text into chat with **Ctrl+V**.
+- The small-lobby warning when starting a game is skipped.
+- Ability cooldowns show tenths of a second, and abilities can no longer target players through walls.
+- The Mira API settings tab lets you change the button size, the FPS limit, and sabotage flashes.
+- The server list is laid out in two columns.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -52,9 +58,11 @@ See [CHANGELOG.md](CHANGELOG.md) for older updates.
 
 Download `TheCustomRoles.dll` from the latest release and use it to replace `BepInEx/plugins/TheCustomRoles.dll`. Keep only one copy of the mod in that folder.
 
+Starting with 1.7.0, `BepInEx/plugins` also needs `MiraAPI.dll` and `Reactor.dll`. If you are updating from an older version, download those two files from the release as well, or install the full zip.
+
 ### Uninstall
 
-Delete `BepInEx/plugins/TheCustomRoles.dll`. To remove BepInEx completely, also delete `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`, `THIRD_PARTY.md`, and the `BepInEx` and `dotnet` folders.
+Delete `TheCustomRoles.dll`, `MiraAPI.dll`, and `Reactor.dll` from `BepInEx/plugins`. To remove BepInEx completely, also delete `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`, `THIRD_PARTY.md`, and the `licenses`, `BepInEx`, and `dotnet` folders.
 
 ### Can't create a lobby after uninstalling?
 
@@ -67,7 +75,7 @@ Among Us does not show modded lobbies in the normal **Find Game** list. To help 
 - Only the lobby code, server, player count, map, and game mode are shared. Your name is not shared.
 - The board uses the public ntfy.sh message service.
 - Players with the mod see a recommended lobby on the home screen and can join it with the **JOIN** button under **Play > Online**.
-- Turn sharing off with **Share Public Lobby** in **Custom Roles Settings**.
+- Turn sharing off with **Share Public Lobby** in the mod settings tab.
 - Click **COPY INVITE** above the Start button, or type `/invite`, to copy an invite for friends.
 - To post public lobbies to your own Discord server, paste a Discord webhook URL into `DiscordWebhook` in `BepInEx/config/the.custom.roles.cfg`.
 
@@ -99,13 +107,32 @@ By default every player gets a modded role when one is available. Turn off **Giv
 
 Settings are saved in `BepInEx/config/the.custom.roles.cfg`.
 
-## Turn the mod on or off
+## Mod settings
 
-Open the regular Among Us settings and click **Custom Roles Settings**. Use **Enable Mod** to turn the mod off or on. If you change it during a game, it switches once the game is over.
+Open the regular Among Us settings and click **The Custom Roles** tab on the right side.
+
+- **Enable Mod** turns the mod off or on. If you change it during a game, it switches once the game is over.
+- **Auto Start** starts the game by itself when enough players are in the lobby. Click **Stop** to cancel it for that lobby.
+- **Pop-up Alerts**, **Game Timer**, and **Show FPS** control the extra info on your screen.
+- **Reset Roles** puts every role back to its default settings.
+
+The **MiraApi** tab below it lets you change the size of the game buttons, the FPS limit, and whether sabotages flash and make noise.
+
+## Hotkeys
+
+| Key | What it does |
+| --- | --- |
+| **F** | Use your role ability |
+| **H** | Show your role |
+| **F7** | Copy a lobby invite |
+| **F8** | Open the practice computer |
+| **F9** | Show or hide the host banner |
+
+You can change these keys in the Among Us settings under **Remap Controls**.
 
 ## Custom buttons
 
-As the host, some roles get an ability button in the bottom right. Stand near another player and click it or press **F**. Other players still use the chat commands. You can turn these buttons off in **Custom Roles Settings**.
+As the host, some roles get an ability button in the bottom right. Stand near another player and click it or press **F**. Other players still use the chat commands. You can turn these buttons off in the mod settings tab.
 
 ## Start buttons
 
@@ -153,6 +180,8 @@ Start commands with `/cmd` so other players cannot see them.
 | `/cmd RoleName` | Explains what that role does, for example `/cmd jester` |
 | `/cmd last` | Shows the last game's results |
 | `/cmd mode` | Shows the game mode. The host can change it with `/mode Name` |
+| `/cmd alive` | Shows how many players are alive and the game time |
+| `/end` | The host ends the current game |
 | `/invite` | The host copies a lobby invite |
 | `/cmd id` | Lists player numbers, which you can use instead of names |
 
@@ -185,6 +214,8 @@ The built mod is `bin/Release/TheCustomRoles.dll`.
 ## Credits
 
 The Custom Roles is inspired by host-only mods such as [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles). It runs on [BepInEx](https://github.com/BepInEx/BepInEx), which is included in the full install pack under its own license.
+
+The settings menu, hotkeys, and alerts are built with [Mira API](https://github.com/All-Of-Us-Mods/MiraAPI) and [Reactor](https://github.com/NuclearPowered/Reactor).
 
 Larger lobby support is based on [Overloaded](https://github.com/All-Of-Us-Mods/Overloaded) and CrowdedMod. See [THIRD_PARTY.md](THIRD_PARTY.md).
 

@@ -1,6 +1,5 @@
 using AmongUs.GameOptions;
 using BepInEx.Configuration;
-using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using Hazel;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
@@ -304,7 +303,6 @@ internal static class ModdedHandshakePatch
         try
         {
             if (__instance.NetworkMode != NetworkModes.OnlineGame || BigLobbies.OfficialRegion) return;
-            if (IL2CPPChainloader.Instance.Plugins.ContainsKey("gg.reactor.api")) return;
             var writer = new MessageWriter(1000);
             writer.Write(__result);
             writer.Write((Magic << 8) | 2UL);

@@ -36,6 +36,7 @@ internal static class StartButtons
             }
         }
 
+        Qol.AutoStart(manager);
         var state = manager.startState;
         var counting = state == GameStartManager.StartingStates.Countdown;
         var idle = state == GameStartManager.StartingStates.NotStarting;
@@ -57,10 +58,11 @@ internal static class StartButtons
         Show(force!, show);
         Show(stop!, show);
         if (invite != null) Show(invite, show && LobbyBoard.Code() != null);
-        if (stopEnabled != counting)
+        var stoppable = counting || Qol.AutoPending;
+        if (stopEnabled != stoppable)
         {
-            stopEnabled = counting;
-            stop!.SetButtonEnableState(counting);
+            stopEnabled = stoppable;
+            stop!.SetButtonEnableState(stoppable);
         }
     }
 
@@ -173,6 +175,7 @@ internal static class StartButtons
     {
         var manager = owner;
         if (manager == null || !Net.IsHost) return;
+        Qol.CancelAuto();
         if (manager.startState != GameStartManager.StartingStates.Countdown) return;
         manager.ResetStartState();
         if (manager.gameStartSound != null && SoundManager.Instance != null) SoundManager.Instance.StopSound(manager.gameStartSound);

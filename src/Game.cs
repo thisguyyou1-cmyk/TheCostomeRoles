@@ -135,6 +135,11 @@ internal static class Game
     {
         var state = State(player.PlayerId);
         if (state == null) return;
+        if (player.AmOwner && ModSettings.Current.Alerts.Value)
+        {
+            MiraBridge.Toast(text, RoleCatalog.ColorOf(state.Role));
+            return;
+        }
         state.Notice = text;
         state.NoticeUntil = Time.time + seconds;
         RefreshTarget(player);
@@ -225,7 +230,7 @@ internal static class Game
             {
                 if (pool.Count == 0 || total >= limit) return;
                 if (given[role.Id] >= role.Count * scale) continue;
-                if (UnityEngine.Random.Range(0, 100) >= role.Chance) continue;
+                if (!MiraAPI.Utilities.Helpers.CheckChance(role.Chance)) continue;
                 Give(role);
             }
         }
@@ -308,6 +313,7 @@ internal static class Game
         Later(7f, () => RefreshNames(true));
         NextNameSync = Time.time + 20f;
         if (GameData.Instance != null) GameData.Instance.RecomputeTaskCounts();
+        Guard.Run("RoundStarted", Qol.RoundStarted);
     }
 
     public static void ScatterPlayers()
@@ -974,6 +980,12 @@ internal static class Game
             }
         }
         return false;
+    }
+
+    public static void ForceEnd()
+    {
+        Practice.EndGameAllowed = true;
+        Finish(new HashSet<byte>(), GameOverReason.CrewmatesByVote, "The host ended the game.", "Game ended", Color.white, true);
     }
 
     public static void EndTeam(RoleTeam team, GameOverReason reason)

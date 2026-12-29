@@ -47,8 +47,7 @@ internal static class Practice
     {
         var text = "Bots can't be added to online lobbies because the Among Us servers block them. Use Play > Local to play with bots.";
         if (PlayerControl.LocalPlayer != null) Net.Whisper(PlayerControl.LocalPlayer, text, "<#FF6666>Bots unavailable</color>");
-        if (HudManager.InstanceExists && HudManager.Instance.Notifier != null)
-            HudManager.Instance.Notifier.AddDisconnectMessage("Bots only work in a local lobby.");
+        MiraBridge.Toast("Bots only work in a local lobby.", new Color(1f, 0.4f, 0.4f));
     }
 
     public static void Sync()
