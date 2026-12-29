@@ -289,7 +289,8 @@ internal static class RpcQueue
             sent = 0;
         }
         var budget = 1;
-        while (Pending.Count > 0 && sent < PerSecond && budget-- > 0)
+        var rate = BigLobbies.Crowded ? 30 : PerSecond;
+        while (Pending.Count > 0 && sent < rate && budget-- > 0)
         {
             SendPacket();
             sent++;
@@ -319,7 +320,7 @@ internal static class RpcQueue
         try
         {
             var first = Pending.Peek().Client;
-            var packed = first >= 0;
+            var packed = first >= 0 && client.NetworkMode == NetworkModes.OnlineGame;
             if (packed)
             {
                 writer.StartMessage(26);

@@ -47,6 +47,9 @@ jobs:
           unzip -q bepinex.zip -d pack
           mkdir -p pack/BepInEx/plugins
           cp dist/TheCustomRoles.dll pack/BepInEx/plugins/TheCustomRoles.dll
+          mkdir -p pack/BepInEx/config
+          cp packaging/BepInEx.cfg pack/BepInEx/config/BepInEx.cfg
+          cp THIRD_PARTY.md pack/THIRD_PARTY.md
           (cd pack && zip -qr ../dist/TheCustomRoles-BepInEx-win-x64.zip .)
       - name: Publish release
         if: steps.version.outputs.exists == 'false'
@@ -63,7 +66,7 @@ jobs:
             echo "1. Close Among Us."
             echo "2. Download \`TheCustomRoles-BepInEx-win-x64.zip\` below."
             echo "3. Extract everything into the folder that contains \`Among Us.exe\`."
-            echo "4. Start Among Us. The first launch can take a minute."
+            echo "4. Start Among Us from Steam or the Epic Games Launcher. The first launch can take a minute."
             echo
             echo "To update an existing install, download \`TheCustomRoles.dll\` and replace \`BepInEx/plugins/TheCustomRoles.dll\`."
           } > notes.md

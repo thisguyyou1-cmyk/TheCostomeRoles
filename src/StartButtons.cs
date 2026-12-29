@@ -23,6 +23,19 @@ internal static class StartButtons
 
         if (owner != manager || force == null || stop == null) Create(manager);
 
+        if (Practice.Local && GameData.Instance != null && manager.PlayerCounter != null && BigLobbies.Capacity > BigLobbies.Vanilla)
+        {
+            var count = GameData.Instance.PlayerCount;
+            var capacity = BigLobbies.Capacity;
+            if (count != shownCount || capacity != shownCapacity || manager.LastPlayerCount != count)
+            {
+                shownCount = count;
+                shownCapacity = capacity;
+                var color = count > manager.MinPlayers ? "#00FF00FF" : count == manager.MinPlayers ? "#FFFF00FF" : "#FF0000FF";
+                manager.PlayerCounter.text = $"<color={color}>{count}/{capacity}";
+            }
+        }
+
         var state = manager.startState;
         var counting = state == GameStartManager.StartingStates.Countdown;
         var idle = state == GameStartManager.StartingStates.NotStarting;
@@ -68,6 +81,7 @@ internal static class StartButtons
     }
 
     private static bool stopEnabled = true;
+    private static int shownCount = -1, shownCapacity = -1;
 
     private static void Show(PassiveButton button, bool visible)
     {
@@ -77,6 +91,7 @@ internal static class StartButtons
     private static void Create(GameStartManager manager)
     {
         owner = manager;
+        shownCount = -1;
         stopEnabled = true;
         var start = manager.StartButton.transform;
         var size = new Vector2(2f, 0.6f);

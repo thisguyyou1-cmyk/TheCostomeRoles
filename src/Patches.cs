@@ -113,6 +113,8 @@ internal static class LobbyStartPatch
             Modes.Restore();
             Game.Reset();
             LobbyMessages.At = Time.time + 4f;
+            if (Practice.Local && Net.IsHost && GameManager.Instance != null && GameManager.Instance.LogicOptions != null)
+                BigLobbies.Apply(GameManager.Instance.LogicOptions.currentGameOptions);
         });
     }
 }
@@ -147,6 +149,7 @@ internal static class LobbyMessages
         {
             if (Time.time < At) return;
             At = 0f;
+            if (BigLobbies.Wanted > BigLobbies.Vanilla && !BigLobbies.Allowed && AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame) BigLobbies.Warn();
             if (VanillaRoles.Pending)
             {
                 VanillaRoles.Pending = false;

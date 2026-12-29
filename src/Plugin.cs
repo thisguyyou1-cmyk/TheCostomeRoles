@@ -10,7 +10,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string Id = "the.custom.roles";
     public const string Name = "The Custom Roles";
-    public const string Version = "1.6.7";
+    public const string Version = "1.6.8";
 
     public static Plugin Instance { get; private set; } = null!;
     public static ConfigEntry<bool> Enabled { get; private set; } = null!;
@@ -29,6 +29,8 @@ public sealed class Plugin : BasePlugin
         CustomButtons = Config.Bind("Client", "CustomButtons", true, "Shows custom ability buttons.");
         RoleCatalog.Load(Config);
         LobbyBoard.Load(Config);
+        BigLobbies.Load(Config);
+        Platform.Check();
 
         var settings = new Harmony(Id + ".settings");
         foreach (var type in Always)
@@ -64,6 +66,11 @@ public sealed class Plugin : BasePlugin
             }
         }
         active = true;
+        Guard.Run("BigLobbies", () =>
+        {
+            BigLobbies.ExtendTables();
+            BigLobbies.AddRegions();
+        });
         Instance.Log.LogInfo($"{Name} {Version} loaded with {failed} failed patches. Only the host needs this plugin.");
     }
 
@@ -90,6 +97,7 @@ public sealed class Plugin : BasePlugin
         });
         mod?.UnpatchSelf();
         active = false;
+        Guard.Run("BigLobbiesOff", BigLobbies.Unload);
         Instance.Log.LogInfo($"{Name} turned off.");
     }
 

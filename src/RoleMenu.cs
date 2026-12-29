@@ -781,6 +781,7 @@ internal static class NumberStep
         if (next < option.Min - 0.001f) next = option.Max;
         option.Value = next;
         RoleMenu.RefreshNumber(number, option);
+        if (option == RoleCatalog.LobbySize) Guard.Run("LobbySize", BigLobbies.Changed);
         return false;
     }
 }

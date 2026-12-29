@@ -208,6 +208,7 @@ internal static class Game
         var roles = RoleCatalog.All.Where(r => r.Team == team && r.Count > 0 && r.Chance > 0).ToList();
         var given = roles.ToDictionary(r => r.Id, _ => 0);
         var total = 0;
+        var scale = Math.Max(1, (States.Count + 14) / 15);
 
         void Give(RoleInfo role)
         {
@@ -218,12 +219,12 @@ internal static class Game
             total++;
         }
 
-        for (var pass = 0; pass < RoleCatalog.MaxCount; pass++)
+        for (var pass = 0; pass < RoleCatalog.MaxCount * scale; pass++)
         {
             foreach (var role in Shuffle(roles).OrderByDescending(r => r.Chance >= 100))
             {
                 if (pool.Count == 0 || total >= limit) return;
-                if (given[role.Id] >= role.Count) continue;
+                if (given[role.Id] >= role.Count * scale) continue;
                 if (UnityEngine.Random.Range(0, 100) >= role.Chance) continue;
                 Give(role);
             }
@@ -232,7 +233,7 @@ internal static class Game
         if (!fill) return;
         while (pool.Count > 0 && total < limit)
         {
-            var open = roles.Where(r => given[r.Id] < r.Count).ToList();
+            var open = roles.Where(r => given[r.Id] < r.Count * scale).ToList();
             if (open.Count == 0) return;
             var fewest = open.Min(r => given[r.Id]);
             open = open.Where(r => given[r.Id] == fewest).ToList();
@@ -528,11 +529,11 @@ internal static class Game
         DrawHostNames();
     }
 
-    public static void RefreshTarget(PlayerControl target)
+    public static void RefreshTarget(PlayerControl target, bool force = true)
     {
         if (!Active || Ended) return;
         foreach (var viewer in Net.Players())
-            if (!viewer.AmOwner && viewer.OwnerId >= 0) SyncName(target, viewer, true);
+            if (!viewer.AmOwner && viewer.OwnerId >= 0) SyncName(target, viewer, force);
     }
 
     private static void SyncName(PlayerControl target, PlayerControl viewer, bool force)
@@ -610,7 +611,7 @@ internal static class Game
 
         if (now >= NextNameSync && !RpcQueue.Busy)
         {
-            NextNameSync = now + 15f;
+            NextNameSync = now + (BigLobbies.Crowded ? 45f : 15f);
             RefreshNames(true);
         }
 
@@ -746,7 +747,7 @@ internal static class Game
                     Notify(player, "You now have a kill button!");
                 }
             }
-            if (RoleCatalog.ShowTasks.On || !Modes.IsClassic) RefreshTarget(player);
+            if (RoleCatalog.ShowTasks.On || !Modes.IsClassic) RefreshTarget(player, false);
         });
         if (state is not { Role: CustomRole.Snitch, Revealed: false } || !Net.Alive(player)) return;
         var left = 0;

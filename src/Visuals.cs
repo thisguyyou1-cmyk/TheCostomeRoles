@@ -346,6 +346,7 @@ internal static class HomeScreenRevealPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
 internal static class HostNamePatch
 {
+    private static readonly float[] Next = new float[256];
     private static float nextError;
 
     public static void Postfix(PlayerControl __instance)
@@ -353,6 +354,10 @@ internal static class HostNamePatch
         if (!Game.Started || !Guard.Live || __instance == null) return;
         var local = PlayerControl.LocalPlayer;
         if (local == null || local.Data == null) return;
+        var id = __instance.PlayerId;
+        var now = Time.unscaledTime;
+        if (now < Next[id]) return;
+        Next[id] = now + 0.2f;
         try { Game.DrawHostName(__instance, local); }
         catch (Exception ex)
         {

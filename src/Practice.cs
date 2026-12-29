@@ -58,7 +58,7 @@ internal static class Practice
         if (!Enabled && bots.Count == 0) return;
         var wanted = Enabled ? RoleCatalog.BotCount.Int : 0;
         var real = Net.Players().Count - bots.Count;
-        wanted = Math.Min(wanted, 15 - real);
+        wanted = Math.Min(wanted, Math.Max(15, BigLobbies.Capacity) - real);
 
         while (bots.Count > wanted)
         {
@@ -84,7 +84,7 @@ internal static class Practice
     {
         var client = AmongUsClient.Instance;
         var id = GameData.Instance.GetAvailableId();
-        if (id < 0 || id > 14) return false;
+        if (id < 0 || id >= Math.Max(15, BigLobbies.Capacity)) return false;
 
         var used = Net.Players().Select(p => p.Data.DefaultOutfit.ColorId).ToHashSet();
         var color = Enumerable.Range(0, CustomColors.VanillaCount).FirstOrDefault(c => !used.Contains(c));
@@ -272,7 +272,7 @@ internal static class BotVotePatch
                 if (chosen < PlayerVoteArea.DeadVote || chosen == PlayerVoteArea.SkippedVote) vote = chosen;
             }
         }
-        nextVote = Time.time + 0.3f;
+        nextVote = Time.time + (BigLobbies.Crowded ? 0.05f : 0.3f);
         meeting.CmdCastVote(bot.PlayerId, vote);
         return false;
     }

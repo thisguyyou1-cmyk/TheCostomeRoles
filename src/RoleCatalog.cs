@@ -283,7 +283,7 @@ internal static class RoleCatalog
     private static readonly Dictionary<CustomRole, RoleInfo> ById = All.ToDictionary(role => role.Id);
 
     public static RoleOption DisableVanilla = RoleOption.Toggle("disableVanilla", "Turn off regular roles in new lobbies", true);
-    public static RoleOption MaxNeutrals = RoleOption.Number("maxNeutrals", "Maximum neutrals", 2, 0, 5, 1);
+    public static RoleOption MaxNeutrals = RoleOption.Number("maxNeutrals", "Maximum neutrals", 2, 0, 20, 1);
     public static RoleOption ShowRoleOnName = RoleOption.Toggle("showRoleOnName", "Show your role above your name", true);
     public static RoleOption AnnounceResults = RoleOption.Toggle("announceResults", "Announce results in the next lobby", true);
 
@@ -306,12 +306,13 @@ internal static class RoleCatalog
     public static RoleOption ModeSpeed = RoleOption.Number("modeSpeed", "Player speed in other modes", 1.5f, 0.75f, 3f, 0.25f, "x");
     public static RoleOption ChaosSpeed = RoleOption.Toggle("chaosSpeed", "Chaos also changes speed", true);
 
+    public static RoleOption LobbySize = RoleOption.Number("lobbySize", "Lobby size (over 15 needs a Modded server or local game)", 15, 15, 100, 5);
     public static RoleOption PracticeBots = RoleOption.Toggle("practiceBots", "Spawn practice bots (local lobby)", false);
     public static RoleOption PracticeComputer = RoleOption.Toggle("practiceComputer", "Practice computer (local lobby)", false);
-    public static RoleOption BotCount = RoleOption.Number("botCount", "Number of practice bots", 7, 1, 14, 1);
+    public static RoleOption BotCount = RoleOption.Number("botCount", "Number of practice bots", 7, 1, 99, 1);
     public static RoleOption BotVotes = RoleOption.Choice("botVotes", "Practice bot votes", 0, "Same as me", "Skip", "Random");
 
-    public static RoleOption[] Global => new[] { PracticeBots, BotCount, BotVotes, PracticeComputer, FillRoles, DisableVanilla, MaxNeutrals, ShowRoleOnName, ShowTasks, ShowRoleInfo, ShowIds, DeathReasons, ModNotice, ShareLobby, EjectText, AnnounceResults, RandomSpawn, HostBanner, MenuBackground };
+    public static RoleOption[] Global => new[] { LobbySize, PracticeBots, BotCount, BotVotes, PracticeComputer, FillRoles, DisableVanilla, MaxNeutrals, ShowRoleOnName, ShowTasks, ShowRoleInfo, ShowIds, DeathReasons, ModNotice, ShareLobby, EjectText, AnnounceResults, RandomSpawn, HostBanner, MenuBackground };
     public static RoleOption[] Modes => new[] { Mode, Map, ModeCooldown, ModeSpeed, ChaosSpeed };
 
     public static void Load(ConfigFile config)

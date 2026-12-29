@@ -5,19 +5,20 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.6.7
+## What's new in 1.6.8
 
 ### New
-- Public lobbies are now listed on The Custom Roles lobby board, so other players can find them.
-- The home screen shows a recommended lobby, and **Play > Online** has a **JOIN** button that fills in its code.
-- A **COPY INVITE** button and the `/invite` command copy your lobby code and server so you can share them anywhere.
-- You can add a Discord webhook in the config file to post your public lobbies to a Discord channel.
+- Added a **Lobby size** setting that lets you raise the player limit up to 100. It works in local games and on the new **Modded** servers (MNA, MEU, and MAS).
+- In bigger lobbies, scroll or use the arrow keys to flip through pages in meetings, vitals, and the shapeshifter menu.
+- Bigger lobbies hand out more copies of each role, and you can now have up to 20 neutrals and 99 practice bots.
+
+### Improved
+- The full install pack now starts faster and no longer opens the black console window.
+- On Epic Games, the mod warns you if Among Us was started outside the Epic Games Launcher or if it can't save settings in the game folder.
+- The mod does less work every frame and sends fewer name updates.
 
 ### Fixed
-- Fixed a bug that could stop you from creating lobbies after uninstalling the mod. The hidden Dleks map and temporary game mode settings are no longer saved into Among Us's own settings.
-- Opening **Create Game** with the mod installed now repairs a saved Dleks map left by an older version.
-- The kill button for roles like the Sheriff now stays hidden when the rest of the game buttons are hidden.
-- Custom ability buttons can no longer be used while you can't move.
+- Role names and private messages now reach other players in local games.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -25,7 +26,7 @@ See [CHANGELOG.md](CHANGELOG.md) for older updates.
 ## What you should know
 
 - Only the host needs the mod. Players who join your lobby do not install anything.
-- The mod is made for the Windows PC version of Among Us (64-bit).
+- The mod is made for the Windows PC version of Among Us (64-bit) on Steam, Epic Games, and the Microsoft Store.
 - Each player sees their own role above their name. Impostors also see their teammates' roles, and dead players see everyone's roles.
 - Players are told in the lobby that they are in a modded game.
 - Regular Among Us roles are turned off by default when you create a lobby. You can turn them back on in the normal Roles tab.
@@ -36,10 +37,16 @@ See [CHANGELOG.md](CHANGELOG.md) for older updates.
 
 1. Close Among Us.
 2. Open the [latest release](../../releases/latest) and download `TheCustomRoles-BepInEx-win-x64.zip`.
-3. Find your Among Us folder, the one that contains `Among Us.exe`. On Steam, right-click Among Us, then choose **Manage** and **Browse local files**.
+3. Find your Among Us folder, the one that contains `Among Us.exe`. On Steam, right-click Among Us, then choose **Manage** and **Browse local files**. On Epic Games, open your Library, click the three dots next to Among Us, choose **Manage**, and click the folder icon.
 4. Extract everything from the zip into that folder. `winhttp.dll`, `doorstop_config.ini`, and the `BepInEx` folder should sit next to `Among Us.exe`.
-5. Start Among Us. The first launch can take a minute while BepInEx sets up.
+5. Start Among Us from Steam or the Epic Games Launcher. The first launch can take a minute while BepInEx sets up.
 6. Check that **The Custom Roles** appears next to the version number on the home screen.
+
+### Epic Games tips
+
+- Always start Among Us from the Epic Games Launcher. Opening `Among Us.exe` directly can stop your account from signing in.
+- If the mod doesn't load or your settings don't save, install Among Us in a folder outside `C:\Program Files`, such as `C:\Games`.
+- Close the Epic Games Launcher completely before you add or remove mod files.
 
 ### Update
 
@@ -47,7 +54,7 @@ Download `TheCustomRoles.dll` from the latest release and use it to replace `Bep
 
 ### Uninstall
 
-Delete `BepInEx/plugins/TheCustomRoles.dll`. To remove BepInEx completely, also delete `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`, and the `BepInEx` and `dotnet` folders.
+Delete `BepInEx/plugins/TheCustomRoles.dll`. To remove BepInEx completely, also delete `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`, `THIRD_PARTY.md`, and the `BepInEx` and `dotnet` folders.
 
 ### Can't create a lobby after uninstalling?
 
@@ -63,6 +70,20 @@ Among Us does not show modded lobbies in the normal **Find Game** list. To help 
 - Turn sharing off with **Share Public Lobby** in **Custom Roles Settings**.
 - Click **COPY INVITE** above the Start button, or type `/invite`, to copy an invite for friends.
 - To post public lobbies to your own Discord server, paste a Discord webhook URL into `DiscordWebhook` in `BepInEx/config/the.custom.roles.cfg`.
+
+## Bigger lobbies
+
+Official Among Us servers only allow 15 players. To play with more:
+
+1. Open **Play > Online > Create Game** and change the server to **Modded NA (MNA)**, **Modded EU (MEU)**, or **Modded Asia (MAS)**.
+2. Create the lobby, open **Modded Roles > MOD**, and raise **Lobby size**.
+3. Leave and create a new lobby on the same Modded server. The new size is used from then on.
+
+Local games from **Play > Local** use the new size right away.
+
+Everyone who joins a Modded server needs that server added to their own Among Us. Players with this mod already have them. Other players can add them with a region installer such as [Impostor](https://impostor.github.io/Impostor/).
+
+In meetings, vitals, and the shapeshifter menu, scroll or press the arrow keys to see the next page of players. Players without the mod won't get these pages.
 
 ## Settings
 
@@ -164,5 +185,7 @@ The built mod is `bin/Release/TheCustomRoles.dll`.
 ## Credits
 
 The Custom Roles is inspired by host-only mods such as [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles). It runs on [BepInEx](https://github.com/BepInEx/BepInEx), which is included in the full install pack under its own license.
+
+Larger lobby support is based on [Overloaded](https://github.com/All-Of-Us-Mods/Overloaded) and CrowdedMod. See [THIRD_PARTY.md](THIRD_PARTY.md).
 
 This is a fan-made mod. It is not affiliated with or endorsed by Innersloth. Among Us is a trademark of Innersloth.

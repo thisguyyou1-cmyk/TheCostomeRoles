@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.8
+
+### New
+- Added a **Lobby size** setting that lets you raise the player limit up to 100. It works in local games and on the new **Modded** servers (MNA, MEU, and MAS).
+- In bigger lobbies, scroll or use the arrow keys to flip through pages in meetings, vitals, and the shapeshifter menu.
+- Bigger lobbies hand out more copies of each role, and you can now have up to 20 neutrals and 99 practice bots.
+
+### Improved
+- The full install pack now starts faster and no longer opens the black console window.
+- On Epic Games, the mod warns you if Among Us was started outside the Epic Games Launcher or if it can't save settings in the game folder.
+- The mod does less work every frame and sends fewer name updates.
+
+### Fixed
+- Role names and private messages now reach other players in local games.
+
 ## 1.6.7
 
 ### New

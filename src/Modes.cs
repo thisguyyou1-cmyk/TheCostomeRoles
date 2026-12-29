@@ -141,6 +141,7 @@ internal static class Modes
         var shorts = target.NumShortTasks;
         var longs = target.NumLongTasks;
         var roles = new List<(RoleTypes Role, int Count, int Chance)>();
+        var players = target.MaxPlayers;
         try
         {
             if (saved != null)
@@ -161,10 +162,12 @@ internal static class Modes
                 }
             }
             if (target.MapId == (byte)MapNames.Dleks || target.MapId > (byte)MapNames.Fungle) target.MapId = (byte)MapNames.Skeld;
+            if (target.MaxPlayers > BigLobbies.Vanilla) target.MaxPlayers = BigLobbies.Vanilla;
             save();
         }
         finally
         {
+            target.MaxPlayers = players;
             target.MapId = map;
             target.KillCooldown = cooldown;
             target.PlayerSpeedMod = speed;

@@ -23,7 +23,7 @@ internal sealed class SharedLobby
     public long Time;
     public long Seq;
 
-    public static readonly string[] Regions = { "North America", "Europe", "Asia" };
+    public static readonly string[] Regions = { "North America", "Europe", "Asia", "Modded NA (MNA)", "Modded EU (MEU)", "Modded Asia (MAS)" };
     public static readonly string[] Maps = { "The Skeld", "MIRA HQ", "Polus", "Dleks", "The Airship", "The Fungle" };
 
     public string MapName => Maps[Math.Clamp(Map, 0, Maps.Length - 1)];
@@ -40,7 +40,7 @@ internal sealed class SharedLobby
         var n = new int[6];
         for (var i = 0; i < 6; i++)
             if (!int.TryParse(parts[i + 2], out n[i])) return null;
-        if (n[0] < 0 || n[0] >= Regions.Length || n[1] < 0 || n[2] < 4 || n[2] > 15 || n[1] > n[2]) return null;
+        if (n[0] < 0 || n[0] >= Regions.Length || n[1] < 0 || n[2] < 4 || n[2] > BigLobbies.Limit || n[1] > n[2]) return null;
         if (!long.TryParse(parts[8], out var seq)) return null;
         if (n[3] < 0 || n[3] >= Maps.Length || n[4] < 0 || n[4] > 4) return null;
         return new SharedLobby { Code = code, Region = Regions[n[0]], Players = n[1], Max = n[2], Map = n[3], Mode = n[4], Open = n[5] == 1, Time = time, Seq = seq };
@@ -98,7 +98,7 @@ internal static class LobbyBoard
         if (code == null) return null;
         var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
         if (options == null) return null;
-        var max = Math.Clamp(options.MaxPlayers, 4, 15);
+        var max = Math.Clamp(options.MaxPlayers, 4, BigLobbies.Limit);
         var players = GameData.Instance != null ? GameData.Instance.PlayerCount : 1;
         var map = RoleCatalog.Map.Int == 3 ? (int)MapNames.Dleks : options.MapId;
         return new SharedLobby

@@ -139,6 +139,11 @@ internal static class CheckColorPatch
         foreach (var info in GameData.Instance.AllPlayers)
             if (info != null && !info.Disconnected && info.PlayerId != __instance.PlayerId) taken.Add(info.DefaultOutfit.ColorId);
         var color = bodyColor % count;
+        if (BigLobbies.Crowded)
+        {
+            __instance.RpcSetColor((byte)color);
+            return false;
+        }
         for (var i = 0; i < count && taken.Contains(color); i++) color = (color + 1) % count;
         __instance.RpcSetColor((byte)color);
         return false;
