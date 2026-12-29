@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+### New
+- Added **Spawn practice bots** to the MOD settings. Turn it on in a local lobby to fill the game with bots.
+- With practice bots on, the practice computer from Among Us practice mode appears on the map. Use it to change your role, change a bot's role, revive everyone, and reset abilities.
+- Practice games don't end on their own, so you can keep testing. You can allow the game to end from the computer's Tools folder.
+
 ## 1.5.1
 
 ### New

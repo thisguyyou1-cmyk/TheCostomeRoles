@@ -185,7 +185,7 @@ internal static class LobbyMessages
         NextCheck = Time.time + 1f;
         foreach (var player in Net.Players())
         {
-            if (Greeted.Contains(player.OwnerId)) continue;
+            if (player.OwnerId < 0 || Greeted.Contains(player.OwnerId)) continue;
             if (!Waiting.TryGetValue(player.OwnerId, out var since))
             {
                 Waiting[player.OwnerId] = Time.time;
@@ -293,6 +293,7 @@ internal static class TickPatch
         try
         {
             LobbyMessages.Tick();
+            Practice.Tick();
             EndQueue.Tick();
             ChatQueue.Tick();
             RpcQueue.Tick();

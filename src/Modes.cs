@@ -57,7 +57,7 @@ internal static class Modes
     public static void Prepare()
     {
         Restore();
-        Current = Selected;
+        Current = Practice.Active ? Mode.Classic : Selected;
         var options = GameOptionsManager.Instance.currentNormalGameOptions;
         if (options == null) return;
 

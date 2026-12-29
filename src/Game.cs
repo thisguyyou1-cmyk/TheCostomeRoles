@@ -294,7 +294,9 @@ internal static class Game
             Later(20.1f, () => RefreshNames(true));
         }
         Later(1f, ApplyViews);
-        if (RoleCatalog.RandomSpawn.On || Modes.Current == Mode.FreeForAll) Later(1.5f, ScatterPlayers);
+        Practice.EndGameAllowed = false;
+        if (Practice.Active) Later(1.5f, Practice.PlaceBots);
+        else if (RoleCatalog.RandomSpawn.On || Modes.Current == Mode.FreeForAll) Later(1.5f, ScatterPlayers);
         Later(3f, () => RefreshNames(true));
         Later(7f, () => RefreshNames(true));
         NextNameSync = Time.time + 20f;
@@ -513,7 +515,7 @@ internal static class Game
         var players = Net.Players();
         foreach (var viewer in players)
         {
-            if (viewer.AmOwner) continue;
+            if (viewer.AmOwner || viewer.OwnerId < 0) continue;
             foreach (var target in players) SyncName(target, viewer, force);
         }
         DrawHostNames();
@@ -523,7 +525,7 @@ internal static class Game
     {
         if (!Active || Ended) return;
         foreach (var viewer in Net.Players())
-            if (!viewer.AmOwner) SyncName(target, viewer, true);
+            if (!viewer.AmOwner && viewer.OwnerId >= 0) SyncName(target, viewer, true);
     }
 
     private static void SyncName(PlayerControl target, PlayerControl viewer, bool force)
@@ -834,7 +836,8 @@ internal static class Game
         if (Ended) return;
         RestoreBlackout();
         ApplyViews();
-        if (RoleCatalog.RandomSpawn.On) Later(1f, ScatterPlayers);
+        if (Practice.Active) Later(1f, Practice.PlaceBots);
+        else if (RoleCatalog.RandomSpawn.On) Later(1f, ScatterPlayers);
         Later(1f, () => RefreshNames(true));
         Later(3f, () => RefreshNames(true));
     }
@@ -847,7 +850,7 @@ internal static class Game
         var impostors = survivors.Count(p => RoleManager.IsImpostorRole(p.Data.RoleType));
         foreach (var viewer in survivors)
         {
-            if (viewer.AmOwner) continue;
+            if (viewer.AmOwner || viewer.OwnerId < 0) continue;
             var desync = HasDesyncKill(viewer);
             var seen = desync ? 1 : impostors;
             if (seen > 0 && seen < survivors.Count - seen) continue;
@@ -968,6 +971,13 @@ internal static class Game
     private static void Finish(HashSet<byte> winners, GameOverReason reason, string text, string headline, Color color, bool solo)
     {
         if (Ended) return;
+        if (Practice.Active && !Practice.EndGameAllowed)
+        {
+            var host = PlayerControl.LocalPlayer;
+            if (host != null && State(host.PlayerId) is { } hs && Time.time >= hs.NoticeUntil)
+                Notify(host, $"Practice: {text}", 3f);
+            return;
+        }
         foreach (var player in Net.AlivePlayers())
         {
             var extra = Role(player);

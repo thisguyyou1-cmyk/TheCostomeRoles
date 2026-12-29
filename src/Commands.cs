@@ -5,7 +5,7 @@ internal static class Commands
     private static readonly HashSet<string> Known = new()
     {
         "help", "roles", "myrole", "id", "shield", "check", "oracle", "swap", "guard",
-        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r",
+        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r", 
     };
 
     public static bool TryHandle(PlayerControl sender, string raw)

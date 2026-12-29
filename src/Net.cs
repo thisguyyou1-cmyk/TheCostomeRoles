@@ -68,6 +68,7 @@ internal static class Net
     public static void SetRoleFor(PlayerControl target, RoleTypes role, PlayerControl viewer)
     {
         if (target == null || viewer == null) return;
+        if (!viewer.AmOwner && viewer.OwnerId < 0) return;
         if (viewer.AmOwner)
         {
             target.StartCoroutine(target.CoSetRole(role, true));
@@ -99,6 +100,7 @@ internal static class Net
                 target.cosmetics.nameText.text = name;
             return;
         }
+        if (viewer.OwnerId < 0) return;
         SendName(target, name, viewer.OwnerId);
     }
 
@@ -138,6 +140,7 @@ internal static class Net
             killer.MurderPlayer(target, MurderResultFlags.FailedProtected);
             return;
         }
+        if (killer.OwnerId < 0) return;
         var writer = Start(killer.NetId, RpcCalls.MurderPlayer, killer.OwnerId);
         writer.WriteNetObject(target);
         writer.Write((int)MurderResultFlags.FailedProtected);
@@ -157,6 +160,7 @@ internal static class Net
     public static void Whisper(PlayerControl target, string text, string title = PrivateTitle)
     {
         if (target == null || target.Data == null || target.Data.Disconnected) return;
+        if (!target.AmOwner && target.OwnerId < 0) return;
         var sender = Sender(target);
         if (sender == null) return;
         if (target.AmOwner)
@@ -172,7 +176,7 @@ internal static class Net
         var sender = Sender(null);
         if (sender == null) return;
         Local(sender, text, title);
-        if (!Players().Any(player => !player.AmOwner)) return;
+        if (!Players().Any(player => !player.AmOwner && player.OwnerId >= 0)) return;
         Remote(sender, -1, text, title, Name(sender));
     }
 
@@ -181,7 +185,7 @@ internal static class Net
         var host = PlayerControl.LocalPlayer;
         if (Alive(host)) return host;
         if (recipient != null && Alive(recipient)) return recipient;
-        var alive = AlivePlayers().OrderBy(player => player.PlayerId).FirstOrDefault();
+        var alive = AlivePlayers().Where(player => player.OwnerId >= 0).OrderBy(player => player.PlayerId).FirstOrDefault();
         return alive ?? host;
     }
 

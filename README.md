@@ -5,11 +5,12 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.5.1
+## What's new in 1.6.0
 
 ### New
-- Added a **Force Start** button above the Start button. It starts the game right away, even with fewer than four players.
-- Added a **Stop** button above the Start button. It cancels the countdown before the game begins.
+- Added **Spawn practice bots** to the MOD settings. Turn it on in a local lobby to fill the game with bots.
+- With practice bots on, the practice computer from Among Us practice mode appears on the map. Use it to change your role, change a bot's role, revive everyone, and reset abilities.
+- Practice games don't end on their own, so you can keep testing. You can allow the game to end from the computer's Tools folder.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -58,6 +59,13 @@ Settings are saved in `BepInEx/config/the.custom.roles.cfg`.
 ## Start buttons
 
 Above the Start button in the lobby, **Force Start** begins the game immediately and **Stop** cancels the countdown.
+
+## Practice bots
+
+1. Create a local game from **Play > Local**. Bots don't work in online lobbies.
+2. Open **Modded Roles > MOD** and turn on **Spawn practice bots**.
+3. Choose how many bots you want and how they vote, then start the game.
+4. Use the practice computer on the map, or press **F8**, to change roles and test them.
 
 ## Roles
 
