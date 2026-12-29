@@ -69,7 +69,7 @@ jobs:
           {
             echo "## Patch notes"
             awk -v v="## $VERSION" '$0==v{f=1;next} f&&/^## /{exit} f' CHANGELOG.md
-            echo "[Join the Discord](https://discord.gg/quXCUtQkK)"
+            echo "[Join the Discord](https://discord.gg/KSGj48WcVa)"
             echo
             echo "## Install"
             echo

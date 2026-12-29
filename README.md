@@ -4,7 +4,7 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 
 **[Download the latest release](../../releases/latest)**
 
-> **[Join the Discord](https://discord.gg/quXCUtQkK)** to find games, get help, and hear about updates.
+> **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
 ## What's new in 1.7.1
