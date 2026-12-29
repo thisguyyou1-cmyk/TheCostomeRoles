@@ -34,11 +34,12 @@ internal static class PracticeComputer
         AddFolder(game, root, "Impostor Roles", RoleCatalog.TeamColor(RoleTeam.Impostor), RoleItems(RoleTeam.Impostor, null));
         AddFolder(game, root, "Neutral Roles", RoleCatalog.TeamColor(RoleTeam.Neutral), RoleItems(RoleTeam.Neutral, null));
 
-        var bots = NewFolder(game, root, "Bot Roles", new Color(0.7f, 0.7f, 0.75f));
-        foreach (var bot in Net.Players().Where(Practice.IsBot))
+        var botList = Net.Players().Where(Practice.IsBot).ToList();
+        var bots = botList.Count > 0 ? NewFolder(game, root, "Bot Roles", new Color(0.7f, 0.7f, 0.75f)) : null;
+        foreach (var bot in botList)
         {
             var id = bot.PlayerId;
-            var folder = NewFolder(game, bots, Net.Name(bot), Palette.PlayerColors[Mathf.Clamp(bot.Data.DefaultOutfit.ColorId, 0, Palette.PlayerColors.Length - 1)]);
+            var folder = NewFolder(game, bots!, Net.Name(bot), Palette.PlayerColors[Mathf.Clamp(bot.Data.DefaultOutfit.ColorId, 0, Palette.PlayerColors.Length - 1)]);
             foreach (var team in new[] { RoleTeam.Crew, RoleTeam.Impostor, RoleTeam.Neutral })
                 AddFolder(game, folder, RoleCatalog.TeamName(team), RoleCatalog.TeamColor(team), RoleItems(team, id), $"{id}:{team}");
         }
@@ -159,7 +160,7 @@ internal static class PracticeComputer
 
     public static bool Open()
     {
-        if (!Practice.Active || !Guard.Live || Prefab == null || Minigame.Instance != null || Camera.main == null) return false;
+        if (!Practice.Computer || !Guard.Live || Prefab == null || Minigame.Instance != null || Camera.main == null) return false;
         var game = Object.Instantiate(Prefab);
         game.transform.SetParent(Camera.main.transform, false);
         game.transform.localPosition = new Vector3(0f, 0f, -50f);
@@ -173,7 +174,7 @@ internal static class PracticeConsolePatch
 {
     public static void Prefix(SystemConsole __instance) => Guard.Run("PracticeConsole", () =>
     {
-        if (!__instance.FreeplayOnly || !Practice.Active || __instance.MinigamePrefab == null) return;
+        if (!__instance.FreeplayOnly || !Practice.Computer || __instance.MinigamePrefab == null) return;
         if (__instance.MinigamePrefab.TryCast<TaskAdderGame>() == null) return;
         PracticeComputer.Prefab = __instance.MinigamePrefab;
         __instance.FreeplayOnly = false;
@@ -185,7 +186,7 @@ internal static class PracticeComputerBeginPatch
 {
     public static void Postfix(TaskAdderGame __instance) => Guard.Run("PracticeComputer", () =>
     {
-        if (Practice.Active && Guard.Live) PracticeComputer.Setup(__instance);
+        if (Practice.Computer && Guard.Live) PracticeComputer.Setup(__instance);
     });
 }
 
@@ -194,7 +195,7 @@ internal static class PracticeFolderPatch
 {
     public static void Postfix(TaskAdderGame __instance, [HarmonyArgument(0)] TaskFolder folder) => Guard.Run("PracticeFolder", () =>
     {
-        if (Practice.Active && Guard.Live && folder != null) PracticeComputer.Fill(__instance, folder);
+        if (Practice.Computer && Guard.Live && folder != null) PracticeComputer.Fill(__instance, folder);
     });
 }
 
@@ -236,7 +237,7 @@ internal static class PracticeKeyPatch
 {
     public static void Postfix()
     {
-        if (Input.GetKeyDown(KeyCode.F8) && Practice.Active && Guard.Live && MeetingHud.Instance == null)
+        if (Input.GetKeyDown(KeyCode.F8) && Practice.Computer && Guard.Live && MeetingHud.Instance == null)
             Guard.Run("PracticeKey", () => PracticeComputer.Open());
     }
 }

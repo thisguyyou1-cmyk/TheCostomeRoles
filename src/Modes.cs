@@ -57,7 +57,7 @@ internal static class Modes
     public static void Prepare()
     {
         Restore();
-        Current = Practice.Active ? Mode.Classic : Selected;
+        Current = Practice.Computer ? Mode.Classic : Selected;
         var options = GameOptionsManager.Instance.currentNormalGameOptions;
         if (options == null) return;
 
@@ -260,9 +260,9 @@ internal static class Modes
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.FinallyBegin))]
 internal static class FinallyBeginPatch
 {
-    public static void Prefix() => Guard.Run("FinallyBegin", () =>
+    public static void Prefix(GameStartManager __instance) => Guard.Run("FinallyBegin", () =>
     {
-        if (Round.Allowed) Modes.Prepare();
+        if (Round.Allowed && __instance.startState == GameStartManager.StartingStates.Countdown) Modes.Prepare();
     });
 }
 

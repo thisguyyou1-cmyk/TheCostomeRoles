@@ -57,6 +57,8 @@ internal static class Game
     public static float NextSample;
     public static float NextArrow;
     public static bool VoteDone;
+    public static bool AfterMeeting;
+    public static string PracticeNotice = "";
     public static readonly Dictionary<byte, byte> BlackoutFix = new();
 
     public static void Reset()
@@ -81,6 +83,8 @@ internal static class Game
         NextSample = 0f;
         NextArrow = 0f;
         VoteDone = false;
+        AfterMeeting = false;
+        PracticeNotice = "";
         BlackoutFix.Clear();
         Started = false;
         InfoUntil = 0f;
@@ -371,6 +375,7 @@ internal static class Game
         if (!Active || Ended || !RoleCatalog.ShowRoleOnName.On) return false;
         if (!States.ContainsKey(target.PlayerId)) return false;
         if (!Modes.IsClassic) return true;
+        if (Practice.Computer && viewer.AmOwner) return true;
         return target.PlayerId == viewer.PlayerId
             || (Team(viewer.PlayerId) == RoleTeam.Impostor && Team(target.PlayerId) == RoleTeam.Impostor)
             || (viewer.Data != null && viewer.Data.IsDead)
@@ -599,7 +604,7 @@ internal static class Game
         }
 
         if (!Started) return;
-        if (InMeeting || MeetingHud.Instance != null || ExileController.Instance != null) return;
+        if (InMeeting || AfterMeeting || MeetingHud.Instance != null || ExileController.Instance != null) return;
 
         if (now >= NextNameSync && !RpcQueue.Busy)
         {
@@ -688,11 +693,22 @@ internal static class Game
                 if (!Net.Alive(Net.Find(state.Target)))
                 {
                     InitState(player, CustomRole.Bounty);
-                    RefreshNames();
+                    if (state.Target != byte.MaxValue)
+                    {
+                        Notify(player, $"New target: {Net.Name(state.Target)}");
+                        RefreshNames();
+                    }
                 }
                 continue;
             }
-            if (state is not { Role: CustomRole.Executioner } || state.Target == byte.MaxValue) continue;
+            if (state is not { Role: CustomRole.Executioner }) continue;
+            if (state.Target == byte.MaxValue)
+            {
+                InitState(player, CustomRole.Jester);
+                Notify(player, "No target left. You are now the Jester!");
+                RefreshNames();
+                continue;
+            }
             if (state.Target == PendingExile) continue;
             if (Net.Alive(Net.Find(state.Target))) continue;
             if (Opt(CustomRole.Executioner, "jester").On)
@@ -787,6 +803,8 @@ internal static class Game
     public static void OnMeetingEnd()
     {
         InMeeting = false;
+        AfterMeeting = true;
+        ChatQueue.Clear();
         KilledThisRound.Clear();
         DeathsThisRound.Clear();
         HiddenBodies.Clear();
@@ -802,6 +820,7 @@ internal static class Game
 
     public static void AfterExile()
     {
+        AfterMeeting = false;
         if (PendingExile != byte.MaxValue && State(PendingExile) is { } exiledState)
             exiledState.DeathInfo = "Voted out";
         if (EjectionText.Length > 0 && PendingExile != byte.MaxValue)
@@ -822,13 +841,17 @@ internal static class Game
             if (winner != null && winner.Data != null && !winner.Data.Disconnected)
             {
                 EndSolo(winner);
-                return;
+                if (Ended) return;
             }
         }
         foreach (var id in PendingDeaths.ToList())
         {
             var player = Net.Find(id);
-            if (Net.Alive(player)) Net.Exile(player!);
+            if (Net.Alive(player))
+            {
+                if (State(id) is { } st) st.DeathInfo = "Wrong guess";
+                Net.Exile(player!);
+            }
         }
         PendingDeaths.Clear();
         CheckExecutioners();
@@ -876,7 +899,7 @@ internal static class Game
 
     public static void CheckEnd()
     {
-        if (!Active || Ended || !Started || InMeeting || ExileWinner != byte.MaxValue || MeetingHud.Instance != null || ExileController.Instance != null) return;
+        if (!Active || Ended || !Started || InMeeting || AfterMeeting || ExileWinner != byte.MaxValue || MeetingHud.Instance != null || ExileController.Instance != null) return;
         if (ShipStatus.Instance == null || GameData.Instance == null) return;
         if (!Modes.IsClassic)
         {
@@ -971,11 +994,14 @@ internal static class Game
     private static void Finish(HashSet<byte> winners, GameOverReason reason, string text, string headline, Color color, bool solo)
     {
         if (Ended) return;
-        if (Practice.Active && !Practice.EndGameAllowed)
+        if (Practice.Computer && !Practice.EndGameAllowed)
         {
             var host = PlayerControl.LocalPlayer;
-            if (host != null && State(host.PlayerId) is { } hs && Time.time >= hs.NoticeUntil)
-                Notify(host, $"Practice: {text}", 3f);
+            if (host != null && PracticeNotice != text)
+            {
+                PracticeNotice = text;
+                Notify(host, $"Practice: {text}", 4f);
+            }
             return;
         }
         foreach (var player in Net.AlivePlayers())

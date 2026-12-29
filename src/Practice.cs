@@ -17,6 +17,7 @@ internal static class Practice
     public static bool Enabled => RoleCatalog.PracticeBots.On;
     public static bool Local => AmongUsClient.Instance != null && AmongUsClient.Instance.NetworkMode == NetworkModes.LocalGame;
     public static bool Active => Enabled && Local && Net.IsHost;
+    public static bool Computer => RoleCatalog.PracticeComputer.On && Local && Net.IsHost;
 
     public static bool IsBot(PlayerControl? player) => player != null && (player.isDummy || player.OwnerId < 0);
 
@@ -28,18 +29,20 @@ internal static class Practice
 
         if (!Local)
         {
-            if (Enabled && !warned && LobbyMessages.At <= 0f)
+            var any = Enabled || RoleCatalog.PracticeComputer.On;
+            if (any && !warned && LobbyMessages.At <= 0f)
             {
                 warned = true;
-                Net.Whisper(PlayerControl.LocalPlayer, "Practice bots only work in a local lobby. Go to Play > Local and create a game to use them.");
+                Net.Whisper(PlayerControl.LocalPlayer, "Practice bots and the practice computer only work in a local lobby. Go to Play > Local and create a game to use them.");
             }
-            if (!Enabled) warned = false;
+            if (!any) warned = false;
             return;
         }
 
         if (GameStartManager.InstanceExists && GameStartManager.Instance.startState != GameStartManager.StartingStates.NotStarting) return;
 
         var bots = Net.Players().Where(IsBot).ToList();
+        if (!Enabled && bots.Count == 0) return;
         var wanted = Enabled ? RoleCatalog.BotCount.Int : 0;
         var real = Net.Players().Count - bots.Count;
         wanted = Math.Min(wanted, 15 - real);
@@ -71,7 +74,7 @@ internal static class Practice
         var used = Net.Players().Where(p => p.PlayerId != bot.PlayerId).Select(p => p.Data.DefaultOutfit.ColorId).ToHashSet();
         var color = Enumerable.Range(0, Palette.PlayerColors.Length).FirstOrDefault(c => !used.Contains(c));
 
-        bot.SetName(Prefix + (index + 1));
+        bot.SetName(Prefix + id);
         bot.SetColor(color);
         bot.SetHat(HatData.EmptyId, color);
         bot.SetPet(PetData.EmptyId, color);

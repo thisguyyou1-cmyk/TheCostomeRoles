@@ -5,12 +5,19 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.6.0
+## What's new in 1.6.1
 
-### New
-- Added **Spawn practice bots** to the MOD settings. Turn it on in a local lobby to fill the game with bots.
-- With practice bots on, the practice computer from Among Us practice mode appears on the map. Use it to change your role, change a bot's role, revive everyone, and reset abilities.
-- Practice games don't end on their own, so you can keep testing. You can allow the game to end from the computer's Tools folder.
+### Changed
+- Practice bots and the practice computer now have separate settings in the MOD tab, so you can use bots on their own.
+- While the practice computer is on, you can see every player's role above their head.
+
+### Fixed
+- The game could end, or a kill could happen, in the short gap right after a meeting.
+- Practice games could get stuck after a Jester or Executioner win.
+- The practice win message kept repeating.
+- An Executioner with no possible target was stuck. They now become a Jester.
+- Bots' unfinished tasks stopped the crew from winning by tasks.
+- Mod messages from a meeting could keep arriving after the meeting ended.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -62,10 +69,11 @@ Above the Start button in the lobby, **Force Start** begins the game immediately
 
 ## Practice bots
 
-1. Create a local game from **Play > Local**. Bots don't work in online lobbies.
+1. Create a local game from **Play > Local**. Practice features don't work in online lobbies.
 2. Open **Modded Roles > MOD** and turn on **Spawn practice bots**.
-3. Choose how many bots you want and how they vote, then start the game.
-4. Use the practice computer on the map, or press **F8**, to change roles and test them.
+3. Choose how many bots you want and how they vote.
+4. To change and test roles during the game, also turn on **Practice computer**.
+5. Start the game. With the practice computer on, use the computer on the map or press **F8**.
 
 ## Roles
 

@@ -306,10 +306,11 @@ internal static class RoleCatalog
     public static RoleOption ChaosSpeed = RoleOption.Toggle("chaosSpeed", "Chaos also changes speed", true);
 
     public static RoleOption PracticeBots = RoleOption.Toggle("practiceBots", "Spawn practice bots (local lobby)", false);
+    public static RoleOption PracticeComputer = RoleOption.Toggle("practiceComputer", "Practice computer (local lobby)", false);
     public static RoleOption BotCount = RoleOption.Number("botCount", "Number of practice bots", 7, 1, 14, 1);
     public static RoleOption BotVotes = RoleOption.Choice("botVotes", "Practice bot votes", 0, "Same as me", "Skip", "Random");
 
-    public static RoleOption[] Global => new[] { PracticeBots, BotCount, BotVotes, FillRoles, DisableVanilla, MaxNeutrals, ShowRoleOnName, ShowTasks, ShowRoleInfo, ShowIds, DeathReasons, ModNotice, EjectText, AnnounceResults, RandomSpawn, HostBanner, MenuBackground };
+    public static RoleOption[] Global => new[] { PracticeBots, BotCount, BotVotes, PracticeComputer, FillRoles, DisableVanilla, MaxNeutrals, ShowRoleOnName, ShowTasks, ShowRoleInfo, ShowIds, DeathReasons, ModNotice, EjectText, AnnounceResults, RandomSpawn, HostBanner, MenuBackground };
     public static RoleOption[] Modes => new[] { Mode, Map, ModeCooldown, ModeSpeed, ChaosSpeed };
 
     public static void Load(ConfigFile config)

@@ -452,7 +452,7 @@ internal static class Combat
     public static void Attempt(PlayerControl killer, PlayerControl target)
     {
         if (!Net.Alive(killer) || !Net.Alive(target) || killer.PlayerId == target.PlayerId) return;
-        if (!Game.Started || Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null || IntroCutscene.Instance != null) return;
+        if (!Game.Started || Game.InMeeting || Game.AfterMeeting || MeetingHud.Instance != null || ExileController.Instance != null || IntroCutscene.Instance != null) return;
         if (target.inVent || target.inMovingPlat || target.onLadder || killer.inVent) return;
 
         var k = Game.State(killer.PlayerId);
@@ -620,7 +620,7 @@ internal static class ReportPatch
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target) => Guard.Check("Report", () =>
     {
         if (!Guard.Live) return true;
-        if (!Modes.HasMeetings || !Game.Started || !Net.Alive(__instance)) return false;
+        if (!Modes.HasMeetings || !Game.Started || Game.AfterMeeting || !Net.Alive(__instance)) return false;
         if (Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null) return false;
         if (target == null)
         {
@@ -722,6 +722,7 @@ internal static class TaskCountPatch
         {
             if (info == null || info.Disconnected || info.Tasks == null) continue;
             if (Game.Team(info.PlayerId) != RoleTeam.Crew) continue;
+            if (Practice.IsBot(info.Object)) continue;
             foreach (var task in info.Tasks)
             {
                 __instance.TotalTasks++;

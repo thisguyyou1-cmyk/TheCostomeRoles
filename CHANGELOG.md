@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.1
+
+### Changed
+- Practice bots and the practice computer now have separate settings in the MOD tab, so you can use bots on their own.
+- While the practice computer is on, you can see every player's role above their head.
+
+### Fixed
+- The game could end, or a kill could happen, in the short gap right after a meeting.
+- Practice games could get stuck after a Jester or Executioner win.
+- The practice win message kept repeating.
+- An Executioner with no possible target was stuck. They now become a Jester.
+- Bots' unfinished tasks stopped the crew from winning by tasks.
+- Mod messages from a meeting could keep arriving after the meeting ended.
+
 ## 1.6.0
 
 ### New
