@@ -69,6 +69,8 @@ jobs:
           {
             echo "## Patch notes"
             awk -v v="## $VERSION" '$0==v{f=1;next} f&&/^## /{exit} f' CHANGELOG.md
+            echo "[Join the Discord](https://discord.gg/quXCUtQkK)"
+            echo
             echo "## Install"
             echo
             echo "Only the lobby host needs to install this mod."
