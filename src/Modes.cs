@@ -1,4 +1,6 @@
+using System.Collections;
 using AmongUs.GameOptions;
+using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
 using UnityEngine;
 
@@ -53,6 +55,7 @@ internal static class Modes
     private static int rotation = -1;
 
     public static bool Prepared => saved != null;
+    public static bool Dleks;
 
     public static void Prepare()
     {
@@ -81,7 +84,8 @@ internal static class Modes
             3 => (byte)MapNames.Dleks,
             _ => options.MapId,
         };
-        options.MapId = map;
+        Dleks = map == (byte)MapNames.Dleks;
+        options.MapId = Dleks ? (byte)MapNames.Skeld : map;
 
         switch (Current)
         {
@@ -196,6 +200,7 @@ internal static class Modes
 
     public static void Restore(bool sync = true)
     {
+        Dleks = false;
         if (saved == null) return;
         var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
         if (options != null)
@@ -342,6 +347,40 @@ internal static class StartGameHostPatch
     {
         if (Round.Allowed && !Modes.Prepared) Modes.Prepare();
     });
+
+    public static void Postfix(AmongUsClient __instance, ref Il2CppSystem.Collections.IEnumerator __result)
+    {
+        if (!Modes.Dleks || !__instance.AmHost || __instance.ShipPrefabs == null || __instance.ShipPrefabs.Count <= (int)MapNames.Dleks) return;
+        __result = LoadDleks(__instance, __result).WrapToIl2Cpp();
+    }
+
+    private static IEnumerator LoadDleks(AmongUsClient client, Il2CppSystem.Collections.IEnumerator original)
+    {
+        if (ShipStatus.Instance == null)
+        {
+            client.ShipLoadingAsyncHandle = client.ShipPrefabs[(int)MapNames.Dleks].InstantiateAsync(null, false);
+            yield return client.ShipLoadingAsyncHandle;
+            if (client == null || !client.AmHost || !client.ShipLoadingAsyncHandle.IsValid()) yield break;
+            var ship = client.ShipLoadingAsyncHandle.Result;
+            client.ShipLoadingAsyncHandle = default;
+            if (ship != null)
+            {
+                ShipStatus.Instance = ship.GetComponent<ShipStatus>();
+                client.Spawn(ShipStatus.Instance, -2, InnerNet.SpawnFlags.None);
+            }
+        }
+        while (original.MoveNext()) yield return original.Current;
+    }
+}
+
+[HarmonyPatch(typeof(Vent), nameof(Vent.UpdateArrows))]
+internal static class DleksVentPatch
+{
+    public static bool Prefix(Vent __instance)
+    {
+        if (!Modes.Dleks || __instance.NearbyVents == null || __instance.Buttons == null) return true;
+        return __instance.NearbyVents.Length <= __instance.Buttons.Length;
+    }
 }
 
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.UpdateMapImage))]

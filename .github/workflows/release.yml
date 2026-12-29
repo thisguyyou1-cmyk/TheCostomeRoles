@@ -84,3 +84,10 @@ jobs:
           } > notes.md
           gh release create "v$VERSION" dist/TheCustomRoles-BepInEx-win-x64.zip dist/TheCustomRoles.dll dist/MiraAPI.dll dist/Reactor.dll \
             --target "$GITHUB_SHA" --title "The Custom Roles $VERSION" --notes-file notes.md
+      - name: Announce on Discord
+        if: steps.version.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+          DISCORD_PING_ROLE_ID: ${{ vars.DISCORD_PING_ROLE_ID }}
+        run: python3 tools/discord_release.py "$VERSION"

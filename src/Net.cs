@@ -71,6 +71,7 @@ internal static class Net
         if (!viewer.AmOwner && viewer.OwnerId < 0) return;
         if (viewer.AmOwner)
         {
+            target.roleAssigned = false;
             target.StartCoroutine(target.CoSetRole(role, true));
             return;
         }
@@ -83,6 +84,8 @@ internal static class Net
 
     public static void SetRoleGlobal(PlayerControl target, RoleTypes role)
     {
+        if (RoleStart.Redirect(target, role)) return;
+        target.roleAssigned = false;
         target.StartCoroutine(target.CoSetRole(role, true));
         RpcQueue.Add(-1, target.NetId, RpcCalls.SetRole, 8, w =>
         {

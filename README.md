@@ -7,21 +7,27 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.1
+## What's new in 1.7.2
+
+### New
+- The modded game message now shows the Discord invite and the GitHub link, so players can join the server and download the mod.
+- `/cmd discord` and `/cmd download` show those links again at any time.
+- New releases can now be announced on Discord with a ping for everyone.
 
 ### Fixed
-- Fixed the mod not loading at all in 1.7.0. The bundled Reactor library was made for an older Among Us version and has been replaced.
-- Releases are now checked before publishing so an incompatible library can't ship again.
-- The Bounty Hunter's kill is now stopped by shields, Veterans, and Bodyguards like other kills.
-- Medics can no longer waste a shield on a player who already has one.
-- The Medic and Bodyguard ability buttons now notify the protected player when that option is on.
-- Doomsayers can no longer keep guessing after a wrong guess that will kill them.
-- Role ability commands are turned off in game modes that don't use roles.
-- The MOD and MODE tabs now highlight when you open them.
-- Turning the mod off now removes the Modded Roles menu cleanly.
-- Changing the lobby size no longer fills the chat with repeated messages.
-- Removed practice bots are now fully cleaned up.
-- Free For All no longer ends instantly when only one player is in the game.
+- Fixed role changes after the game started being ignored. The Sheriff, Vigilante, Serial Killer, Bounty Hunter, and Sprinter now get their kill buttons, and the Tinkerer and Analyst get their abilities.
+- Free For All, Task Race, and Infection now set up every player's role correctly.
+- The Dleks map now loads instead of The Skeld.
+- Removed practice bots are now fully taken out of the game.
+- Doors can no longer be closed in Free For All, Task Race, and Infection.
+- Turning off the role above your name no longer hides ability messages, the Bounty Hunter arrow, or the role info at the start of the game.
+- An Amnesiac who remembers Sprinter or Snitch after finishing their tasks now gets that ability.
+- The Sheriff's wrong shot now respects shields, Veterans, and Bodyguards when it also kills the target.
+- The Analyst button now follows the option that reveals where players died.
+- Fixed an error when an Escapist escaped a Judge's overrule.
+- Trying to call a meeting during a sabotage no longer changes everyone's names.
+- Each Swapper can now swap votes in the same meeting.
+- Turning the mod off and back on now sets up the next lobby correctly.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -31,7 +37,7 @@ See [CHANGELOG.md](CHANGELOG.md) for older updates.
 - Only the host needs the mod. Players who join your lobby do not install anything.
 - The mod is made for the Windows PC version of Among Us (64-bit) on Steam, Epic Games, and the Microsoft Store.
 - Each player sees their own role above their name. Impostors also see their teammates' roles, and dead players see everyone's roles.
-- Players are told in the lobby that they are in a modded game.
+- Players are told in the lobby that they are in a modded game, along with the Discord invite and the GitHub download link.
 - Regular Among Us roles are turned off by default when you create a lobby. You can turn them back on in the normal Roles tab.
 - Players without the mod still see the regular Crewmate or Impostor opening screen. Their modded role appears above their head once the round starts.
 - The Among Us home screen has a New Year's background. You can turn it off in the MOD settings tab.
@@ -178,6 +184,7 @@ Start commands with `/cmd` so other players cannot see them.
 | `/cmd last` | Shows the last game's results |
 | `/cmd mode` | Shows the game mode. The host can change it with `/mode Name` |
 | `/cmd alive` | Shows how many players are alive and the game time |
+| `/cmd discord` | Shows the Discord invite and the download link |
 | `/end` | The host ends the current game |
 | `/invite` | The host copies a lobby invite |
 | `/cmd id` | Lists player numbers, which you can use instead of names |

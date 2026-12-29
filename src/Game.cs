@@ -52,7 +52,7 @@ internal static class Game
     public static readonly List<(byte Victim, byte Killer, float At)> Blasts = new();
     public static readonly List<byte> PendingDeaths = new();
     public static readonly List<(float At, Action Run)> Scheduled = new();
-    public static (byte A, byte B)? Swap;
+    public static readonly List<(byte By, byte A, byte B)> Swaps = new();
     public static byte PendingExile = byte.MaxValue;
     public static float NextSample;
     public static float NextArrow;
@@ -79,7 +79,7 @@ internal static class Game
         Blasts.Clear();
         PendingDeaths.Clear();
         Scheduled.Clear();
-        Swap = null;
+        Swaps.Clear();
         PendingExile = byte.MaxValue;
         NextSample = 0f;
         NextArrow = 0f;
@@ -439,14 +439,17 @@ internal static class Game
                 return RoleCatalog.Colored(CustomRole.Snitch, $"! {name} !");
         }
 
-        if (!CanSeeRole(target, viewer)) return name + mark;
+        string text;
+        if (CanSeeRole(target, viewer))
+        {
+            var color = Modes.IsClassic ? RoleCatalog.ColorOf(targetState.Role) : Modes.PlayerColor(target);
+            var size = meeting ? "1.4" : "1.7";
+            text = $"<size={size}>{RoleLabel(target)}</size>\r\n{RoleCatalog.Paint(color, name)}{mark}";
 
-        var color = Modes.IsClassic ? RoleCatalog.ColorOf(targetState.Role) : Modes.PlayerColor(target);
-        var size = meeting ? "1.4" : "1.7";
-        var text = $"<size={size}>{RoleLabel(target)}</size>\r\n{RoleCatalog.Paint(color, name)}{mark}";
-
-        if (target.Data.IsDead && viewer.Data.IsDead && RoleCatalog.DeathReasons.On && targetState.DeathInfo.Length > 0)
-            text += $"\r\n<size=1.2><#BBBBBB>{targetState.DeathInfo}</color></size>";
+            if (target.Data.IsDead && viewer.Data.IsDead && RoleCatalog.DeathReasons.On && targetState.DeathInfo.Length > 0)
+                text += $"\r\n<size=1.2><#BBBBBB>{targetState.DeathInfo}</color></size>";
+        }
+        else text = name + mark;
 
         if (!self || meeting || !Net.Alive(target)) return text;
 
@@ -767,6 +770,16 @@ internal static class Game
         RefreshNames();
     }
 
+    public static void UnlockFinished(PlayerControl player)
+    {
+        var state = State(player.PlayerId);
+        if (state == null || state.Revealed) return;
+        var (done, total) = Tasks(player);
+        if (total <= 0) return;
+        if (state.Role == CustomRole.Sprinter && done >= total) state.Revealed = true;
+        if (state.Role == CustomRole.Snitch && total - done <= Opt(CustomRole.Snitch, "tasksLeft").Int) state.Revealed = true;
+    }
+
     public static void PrepareMeeting()
     {
         if (InMeeting || MeetingHud.Instance != null) return;
@@ -782,7 +795,7 @@ internal static class Game
         InMeeting = true;
         VoteDone = false;
         Blasts.Clear();
-        Swap = null;
+        Swaps.Clear();
         PendingExile = byte.MaxValue;
         EjectionText = "";
         InfoUntil = 0f;
@@ -796,7 +809,7 @@ internal static class Game
         {
             if (MeetingHud.Instance == null) return;
             if (first && RoleCatalog.ModNotice.On)
-                Net.Broadcast("This is a modded game running The Custom Roles. Your role is shown above your name. Type /cmd myrole to see your role privately.");
+                Net.Broadcast("This is a modded game running The Custom Roles. Your role is shown above your name. Type /cmd myrole to see your role privately.\n" + LobbyMessages.Links);
             foreach (var player in Net.AlivePlayers())
             {
                 var state = State(player.PlayerId);
@@ -821,7 +834,7 @@ internal static class Game
         KilledThisRound.Clear();
         DeathsThisRound.Clear();
         HiddenBodies.Clear();
-        Swap = null;
+        Swaps.Clear();
         foreach (var state in States.Values)
         {
             state.Rooms.Clear();

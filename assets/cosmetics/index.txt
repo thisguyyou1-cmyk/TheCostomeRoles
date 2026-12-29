@@ -1,0 +1,64 @@
+hat|crown|Golden Crown|front
+hat|tophat|Midnight Top Hat|front
+hat|party|Party Hat|front
+hat|wizard|Star Wizard Hat|front
+hat|beanie|Cozy Beanie|front
+hat|cap|Backwards Cap|front
+hat|halo|Angel Halo|front
+hat|horns|Devil Horns|front
+hat|catears|Cat Ears|front
+hat|bunny|Bunny Ears|front
+hat|headphones|Gamer Headset|front
+hat|cowboy|Cowboy Hat|front
+hat|viking|Viking Helmet|front
+hat|pirate|Pirate Hat|front
+hat|chef|Chef Hat|front
+hat|propeller|Propeller Cap|front
+hat|flower|Flower Crown|front
+hat|santa|Winter Hat|front
+hat|pumpkin|Pumpkin Head|front
+hat|detective|Detective Hat|front
+hat|sheriff|Sheriff Hat|front
+hat|medic|Medic Cap|front
+hat|jester|Jester Hat|front
+hat|mushroom|Mushroom Cap|front
+hat|antenna|Alien Antennae|front
+hat|cape|Hero Cape|back
+hat|wings|Feather Wings|back
+hat|jetpack|Rocket Pack|back
+visor|ruby|Ruby Visor|
+visor|emerald|Emerald Visor|
+visor|gold|Gold Visor|
+visor|galaxy|Galaxy Visor|
+visor|sunset|Sunset Visor|
+visor|shades|Cool Shades|
+visor|hearts|Heart Glasses|
+visor|stars|Star Glasses|
+visor|nerd|Nerd Glasses|
+visor|goggles|Lab Goggles|
+visor|eyepatch|Pirate Eyepatch|
+visor|monocle|Fancy Monocle|
+visor|mustache|Curly Mustache|
+visor|scarf|Winter Scarf|
+visor|bowtie|Bow Tie|
+visor|bandana|Outlaw Bandana|
+visor|blush|Rosy Cheeks|
+visor|mask|Hero Mask|
+visor|cyber|Cyber Visor|
+visor|necklace|Gold Chain|
+plate|night|Starry Night|
+plate|sunset|Sunset|
+plate|ocean|Ocean Waves|
+plate|forest|Forest|
+plate|lava|Lava|
+plate|ice|Frost|
+plate|candy|Candy Stripes|
+plate|rainbow|Rainbow|
+plate|gold|Gold Rush|
+plate|neon|Neon Grid|
+plate|hearts|Sweetheart|
+plate|space|Deep Space|
+plate|meadow|Flower Meadow|
+plate|storm|Thunderstorm|
+plate|fireworks|New Year Fireworks|
+plate|camo|Camouflage|

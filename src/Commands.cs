@@ -5,7 +5,7 @@ internal static class Commands
     private static readonly HashSet<string> Known = new()
     {
         "help", "roles", "myrole", "id", "shield", "check", "oracle", "swap", "guard",
-        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r", "invite", "alive", "end",
+        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r", "invite", "alive", "end", "discord", "download",
     };
 
     public static bool TryHandle(PlayerControl sender, string raw)
@@ -62,7 +62,11 @@ internal static class Commands
         switch (command)
         {
             case "help":
-                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd RoleName explains what that role does.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\n/cmd alive shows how many players are alive.\nUse /cmd so other players cannot see your commands.");
+                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd RoleName explains what that role does.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\n/cmd alive shows how many players are alive.\n/cmd discord shows the Discord and download links.\nUse /cmd so other players cannot see your commands.");
+                return;
+            case "discord":
+            case "download":
+                Reply(sender, LobbyMessages.Links);
                 return;
             case "r":
                 if (args.Length == 0) goto case "roles";
@@ -256,7 +260,7 @@ internal static class Commands
     private static void Swap(PlayerControl sender, PlayerState state, string args)
     {
         if (!Require(sender, state, CustomRole.Swapper)) return;
-        if (Game.Swap != null)
+        if (Game.Swaps.Any(swap => swap.By == sender.PlayerId))
         {
             Reply(sender, "You already swapped votes this meeting.");
             return;
@@ -275,7 +279,7 @@ internal static class Commands
             return;
         }
         state.Uses--;
-        Game.Swap = (state.Target, target.PlayerId);
+        Game.Swaps.Add((sender.PlayerId, state.Target, target.PlayerId));
         Reply(sender, $"Votes on {Net.Name(state.Target)} and {Net.Name(target)} will be swapped.");
         state.Target = byte.MaxValue;
     }
@@ -353,6 +357,7 @@ internal static class Commands
             return;
         }
         Game.InitState(sender, role);
+        Game.UnlockFinished(sender);
         if (team == RoleTeam.Impostor) Net.SetRoleGlobal(sender, AmongUs.GameOptions.RoleTypes.Impostor);
         Game.RefreshNames();
         if (MeetingHud.Instance != null) Visuals.MeetingLabels(MeetingHud.Instance);

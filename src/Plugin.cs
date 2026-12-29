@@ -18,7 +18,7 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
 {
     public const string Id = "the.custom.roles";
     public const string Name = "The Custom Roles";
-    public const string Version = "1.7.1";
+    public const string Version = "1.7.2";
 
     public static Plugin Instance { get; private set; } = null!;
     public static ConfigEntry<bool> Enabled => ModSettings.Current.Enabled;
@@ -62,6 +62,7 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
         mod ??= new Harmony(Id);
         try { CustomColors.Load(Instance.Config); }
         catch (Exception ex) { Instance.Log.LogError($"Could not add custom colors: {ex}"); }
+        Guard.Run("CustomCosmetics", () => CustomCosmetics.Load(Instance.Config));
 
         var failed = 0;
         foreach (var type in typeof(Plugin).Assembly.GetTypes())
@@ -84,6 +85,14 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
             BigLobbies.ExtendTables();
             BigLobbies.AddRegions();
         });
+        Guard.Run("CustomCosmetics", CustomCosmetics.RefreshLocal);
+        Guard.Run("LobbyResume", () =>
+        {
+            if (LobbyBehaviour.Instance == null || !Net.IsHost) return;
+            VanillaRoles.LobbyId = AmongUsClient.Instance.GameId;
+            VanillaRoles.Pending = true;
+            LobbyMessages.At = UnityEngine.Time.time + 1f;
+        });
         Instance.Log.LogInfo($"{Name} {Version} loaded with {failed} failed patches. Only the host needs this plugin.");
     }
 
@@ -105,6 +114,9 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
             RpcQueue.Clear,
             ChatQueue.Clear,
             EndQueue.Stop,
+            RoleStart.Stop,
+            () => { VanillaRoles.LobbyId = int.MinValue; VanillaRoles.Pending = true; },
+            CustomCosmetics.Unload,
             CustomColors.Unload,
             CustomColors.RefreshLocal,
             HomeScreenPatch.Remove,
@@ -113,6 +125,7 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
         mod?.UnpatchSelf();
         active = false;
         Guard.Run("BigLobbiesOff", BigLobbies.Unload);
+        Guard.Run("CustomCosmeticsOff", CustomCosmetics.RefreshLocal);
         Instance.Log.LogInfo($"{Name} turned off.");
     }
 

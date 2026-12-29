@@ -69,6 +69,7 @@ internal static class DisconnectPatch
     public static void Postfix() => Guard.Run("Disconnect", () =>
     {
         Modes.Restore(false);
+        RoleStart.Stop();
         LobbyBoard.Close();
         Game.Reset();
         RpcQueue.Clear();
@@ -126,11 +127,17 @@ internal static class LobbyMessages
 {
     public const string Notice = "You are in a modded game running The Custom Roles. You will get a custom role when the game starts, and it will show above your name. Type /cmd myrole during a meeting to see your role privately.";
 
+    public const string Discord = "discord.gg/KSGj48WcVa";
+    public const string GitHub = "github.com/thisguyyou1-cmyk/TheCostomeRoles";
+    public const string Links = "Join the Discord: " + Discord + "\nDownload this mod on GitHub: " + GitHub;
+
     private static string Greeting()
     {
         var mode = Modes.Selected;
-        if (mode == Mode.Classic) return Notice;
-        return $"You are in a modded game running The Custom Roles. Game mode: {Modes.Name(mode)}. {Modes.Describe(mode)}";
+        var text = mode == Mode.Classic
+            ? Notice
+            : $"You are in a modded game running The Custom Roles. Game mode: {Modes.Name(mode)}. {Modes.Describe(mode)}";
+        return text + "\n" + Links;
     }
 
     public static float At;
@@ -213,6 +220,7 @@ internal static class StartGamePatch
     {
         Game.Reset();
         ChatQueue.Clear();
+        RoleStart.Stop();
         SelectRolesPatch.Assigned.Clear();
         LobbyMessages.At = 0f;
     });
@@ -237,6 +245,7 @@ internal static class SelectRolesPatch
     {
         Assigned.Clear();
         Selecting = Round.Allowed;
+        if (Selecting) RoleStart.Begin();
         if (Selecting && RoleCatalog.DisableVanilla.On && VanillaRoles.Pending)
         {
             VanillaRoles.Pending = false;
@@ -244,21 +253,37 @@ internal static class SelectRolesPatch
         }
     });
 
-    public static void Postfix() => Guard.Run("SelectRoles", () =>
+    public static void Postfix()
     {
         if (!Selecting) return;
         Selecting = false;
-        if (Assigned.Count < Net.Players().Count) return;
-        Game.Begin(Assigned);
-    });
+        Guard.Run("SelectRoles", () =>
+        {
+            if (Assigned.Count < Net.Players().Count) return;
+            Game.Begin(Assigned);
+        });
+        Guard.Run("RoleStart", RoleStart.Publish);
+    }
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetRole))]
 internal static class RecordRolePatch
 {
-    public static void Prefix(PlayerControl __instance, [HarmonyArgument(0)] RoleTypes roleType)
+    public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] RoleTypes roleType, [HarmonyArgument(1)] ref bool canOverride)
     {
-        if (SelectRolesPatch.Selecting && __instance != null) SelectRolesPatch.Assigned[__instance.PlayerId] = roleType;
+        if (__instance == null) return true;
+        if (SelectRolesPatch.Selecting)
+        {
+            SelectRolesPatch.Assigned[__instance.PlayerId] = roleType;
+            if (RoleStart.Collecting && !RoleManager.IsGhostRole(roleType))
+            {
+                RoleStart.Collect(__instance, roleType);
+                return false;
+            }
+            return true;
+        }
+        if (Guard.Live && !RoleManager.IsGhostRole(roleType)) canOverride = true;
+        return true;
     }
 }
 
@@ -284,6 +309,8 @@ internal static class IntroEndPatch
     public static void Postfix() => Guard.Run("IntroEnd", () =>
     {
         SelectRolesPatch.Selecting = false;
+        if (Round.Allowed)
+            foreach (var player in Net.Players()) player.roleAssigned = false;
         if (!Round.Allowed || Game.Ended || Game.Started || ShipStatus.Instance == null || LobbyBehaviour.Instance != null) return;
         if (!Game.Active) Game.Begin();
         Game.StartRound();
@@ -495,6 +522,7 @@ internal static class Combat
             return;
         }
 
+        var misfire = false;
         if (k.Role is CustomRole.Sheriff or CustomRole.Vigilante or CustomRole.Sprinter)
         {
             if (k.Uses <= 0)
@@ -507,12 +535,26 @@ internal static class Combat
             var valid = tTeam == RoleTeam.Impostor || (tTeam == RoleTeam.Neutral && Game.Opt(k.Role, "killNeutrals").On);
             if (!valid)
             {
-                if (k.Role == CustomRole.Sheriff && Game.Opt(k.Role, "misfireKillsTarget").On)
-                    Kill(killer, target);
-                Kill(killer, killer);
-                return;
+                if (k.Role == CustomRole.Sheriff && Game.Opt(k.Role, "misfireKillsTarget").On) misfire = true;
+                else
+                {
+                    Kill(killer, killer);
+                    return;
+                }
             }
         }
+
+        if (misfire)
+        {
+            try { Strike(killer, target, k, t); }
+            finally { Kill(killer, killer); }
+            return;
+        }
+        Strike(killer, target, k, t);
+    }
+
+    private static void Strike(PlayerControl killer, PlayerControl target, PlayerState k, PlayerState t)
+    {
 
         var miner = k.Role == CustomRole.Miner;
 
@@ -639,6 +681,10 @@ internal static class ReportPatch
         if (Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null) return false;
         if (target == null)
         {
+            var host = PlayerControl.LocalPlayer;
+            if (host != null && host.myTasks != null)
+                foreach (var task in host.myTasks)
+                    if (task != null && PlayerTask.TaskIsEmergency(task)) return true;
             Game.PrepareMeeting();
             return true;
         }
@@ -716,6 +762,12 @@ internal static class SabotageReaderPatch
         });
 }
 
+[HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.CloseDoorsOfType))]
+internal static class DoorsPatch
+{
+    public static bool Prefix() => !Guard.Live || Modes.IsClassic;
+}
+
 [HarmonyPatch(typeof(GameData), nameof(GameData.CompleteTask))]
 internal static class TaskPatch
 {
@@ -787,7 +839,7 @@ internal static class VotePatch
                 var vote = area.VotedForId.Value;
                 if (vote < PlayerVoteArea.DeadVote && !Net.Alive(Net.Find(vote))) vote = PlayerVoteArea.SkippedVote;
                 if (area.AmDead && vote < PlayerVoteArea.DeadVote) vote = PlayerVoteArea.DeadVote;
-                if (Game.Swap is { } swap)
+                foreach (var swap in Game.Swaps)
                 {
                     if (vote == swap.A) vote = swap.B;
                     else if (vote == swap.B) vote = swap.A;
@@ -832,6 +884,8 @@ internal static class VotePatch
             {
                 escapist.Uses--;
                 exiled = null;
+                overruled = false;
+                nonce = 0;
             }
 
             Game.VoteDone = true;
@@ -974,6 +1028,7 @@ internal static class GameEndPatch
     public static void Postfix() => Guard.Run("GameEnd", () =>
     {
         Modes.Restore(false);
+        RoleStart.Stop();
         Game.Active = false;
         Game.Ended = true;
         Visuals.ClearBanner();

@@ -139,7 +139,8 @@ internal static class Practice
     {
         var id = bot.PlayerId;
         var data = bot.Data;
-        AmongUsClient.Instance.Despawn(bot);
+        PlayerControl.AllPlayerControls.Remove(bot);
+        bot.Despawn();
         if (data != null) AmongUsClient.Instance.Despawn(data);
         GameData.Instance.RemovePlayer(id);
     }
@@ -178,11 +179,7 @@ internal static class Practice
         Game.Later(0.3f, () =>
         {
             if (!Net.Alive(player)) return;
-            if (role == CustomRole.Sprinter && Game.State(player.PlayerId) is { } sprinter)
-            {
-                var (done, total) = Game.Tasks(player);
-                if (total > 0 && done >= total) sprinter.Revealed = true;
-            }
+            Game.UnlockFinished(player);
             Game.ApplyView(player);
             if (player.AmOwner)
             {

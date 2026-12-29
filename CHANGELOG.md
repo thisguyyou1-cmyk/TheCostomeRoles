@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.7.2
+
+### New
+- The modded game message now shows the Discord invite and the GitHub link, so players can join the server and download the mod.
+- `/cmd discord` and `/cmd download` show those links again at any time.
+- New releases can now be announced on Discord with a ping for everyone.
+
+### Fixed
+- Fixed role changes after the game started being ignored. The Sheriff, Vigilante, Serial Killer, Bounty Hunter, and Sprinter now get their kill buttons, and the Tinkerer and Analyst get their abilities.
+- Free For All, Task Race, and Infection now set up every player's role correctly.
+- The Dleks map now loads instead of The Skeld.
+- Removed practice bots are now fully taken out of the game.
+- Doors can no longer be closed in Free For All, Task Race, and Infection.
+- Turning off the role above your name no longer hides ability messages, the Bounty Hunter arrow, or the role info at the start of the game.
+- An Amnesiac who remembers Sprinter or Snitch after finishing their tasks now gets that ability.
+- The Sheriff's wrong shot now respects shields, Veterans, and Bodyguards when it also kills the target.
+- The Analyst button now follows the option that reveals where players died.
+- Fixed an error when an Escapist escaped a Judge's overrule.
+- Trying to call a meeting during a sabotage no longer changes everyone's names.
+- Each Swapper can now swap votes in the same meeting.
+- Turning the mod off and back on now sets up the next lobby correctly.
+
 ## 1.7.1
 
 ### Fixed

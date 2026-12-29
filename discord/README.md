@@ -25,3 +25,14 @@ Paste the bot token when asked. If the bot isn't in a server yet, the script pri
 Give yourself the **Owner** role in **Server Settings > Members**. After setup, the bot doesn't need to stay online.
 
 To see what will be created without connecting to Discord, run `python setup_server.py --preview`.
+
+## Release announcements
+
+Every new GitHub release can be posted to Discord with an **@everyone** ping and the patch notes.
+
+1. In Discord, open **Server Settings > Integrations > Webhooks** and click **New Webhook**.
+2. Pick the **updates** channel and click **Copy Webhook URL**.
+3. On GitHub, open the repository's **Settings > Secrets and variables > Actions** and click **New repository secret**.
+4. Name it `DISCORD_RELEASE_WEBHOOK`, paste the webhook URL, and save.
+
+Keep the webhook URL private. To ping only one role, such as **Update Pings**, add a repository variable named `DISCORD_PING_ROLE_ID` with that role's ID.

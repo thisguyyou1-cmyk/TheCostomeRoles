@@ -105,7 +105,9 @@ internal static class AbilityButtons
         {
             Label = "ANALYZE",
             NeedsTarget = false,
-            Use = (me, s, t) => Game.DeathsThisRound.Count == 0 ? "Nobody died this round" : string.Join(", ", Game.DeathsThisRound),
+            Use = (me, s, t) => Game.DeathsThisRound.Count == 0 ? "Nobody died this round"
+                : Game.Opt(CustomRole.Analyst, "rooms").On ? string.Join(", ", Game.DeathsThisRound)
+                : $"{Game.DeathsThisRound.Count} died this round",
         },
     };
 
