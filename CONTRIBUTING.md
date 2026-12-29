@@ -25,6 +25,7 @@ Open an issue. For bugs, say what you did, what you expected, and what happened.
 | `src/RoleMenu.cs` | The Modded Roles settings menu |
 | `src/Visuals.cs` | Opening screen, end screen, and home screen |
 | `src/Modes.cs` | Game modes and map selection |
+| `src/StartButtons.cs` | Force Start and Stop buttons |
 | `src/ModRegistration.cs` | Marks hosted lobbies as modded |
 
 ## License

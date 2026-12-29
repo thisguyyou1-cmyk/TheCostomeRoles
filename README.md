@@ -5,25 +5,11 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.5.0
+## What's new in 1.5.1
 
 ### New
-- Four new game modes: Free For All, Task Race, Infection, and Chaos.
-- Map options: Random map, map Rotation, and Dleks, the hidden flipped version of The Skeld.
-- Eight new roles: Guardian, Detective, Sprinter, Vampire, Warper, Jinx, Opportunist, and Bounty Hunter.
-- Task progress is shown next to your role, and player numbers are shown in meetings.
-- Dead players can see who killed whom.
-- Short messages above your head tell you when a shield saves you or your role changes.
-- A host info banner shows the game mode, how many players are alive, and your role.
-- Optional random spawn points.
-- New commands: `/cmd r Role`, `/cmd last`, and `/cmd mode`.
-
-### Fixed
-- Kills are now checked for range and can't happen twice in a row instantly.
-- Fixed a possible black screen after meetings when no Impostor was left.
-- Votes for players who left the game are now ignored.
-- Meetings can no longer be started twice or by dead players.
-- Executioners now get told when their target changes.
+- Added a **Force Start** button above the Start button. It starts the game right away, even with fewer than four players.
+- Added a **Stop** button above the Start button. It cancels the countdown before the game begins.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -68,6 +54,10 @@ Delete `BepInEx/plugins/TheCustomRoles.dll`. To remove BepInEx completely, also 
 By default every player gets a modded role when one is available. Turn off **Give everyone a modded role when possible** to use only the spawn chances.
 
 Settings are saved in `BepInEx/config/the.custom.roles.cfg`.
+
+## Start buttons
+
+Above the Start button in the lobby, **Force Start** begins the game immediately and **Stop** cancels the countdown.
 
 ## Roles
 

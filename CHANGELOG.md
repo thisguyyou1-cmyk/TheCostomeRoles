@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+### New
+- Added a **Force Start** button above the Start button. It starts the game right away, even with fewer than four players.
+- Added a **Stop** button above the Start button. It cancels the countdown before the game begins.
+
 ## 1.5.0
 
 ### New
