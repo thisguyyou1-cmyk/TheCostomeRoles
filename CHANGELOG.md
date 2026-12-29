@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.2
+
+### New
+- Added 13 crewmate colors to the color picker: Aqua, Navy, Wine, Olive, Hot Pink, Mango, Periwinkle, Highlighter, Peach, Indigo, Mint, Gold, and Lavender.
+- These colors only show on your own screen. Other players see the closest normal color.
+
+### Fixed
+- Typing an unknown `/cmd` command now tells you it wasn't recognized.
+- Choosing Sprinter on the practice computer after finishing your tasks now gives you the kill button right away.
+- A Bodyguard no longer keeps guarding a player who is already dead.
+
 ## 1.6.1
 
 ### Changed

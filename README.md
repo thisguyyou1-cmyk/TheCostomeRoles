@@ -5,19 +5,16 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.6.1
+## What's new in 1.6.2
 
-### Changed
-- Practice bots and the practice computer now have separate settings in the MOD tab, so you can use bots on their own.
-- While the practice computer is on, you can see every player's role above their head.
+### New
+- Added 13 crewmate colors to the color picker: Aqua, Navy, Wine, Olive, Hot Pink, Mango, Periwinkle, Highlighter, Peach, Indigo, Mint, Gold, and Lavender.
+- These colors only show on your own screen. Other players see the closest normal color.
 
 ### Fixed
-- The game could end, or a kill could happen, in the short gap right after a meeting.
-- Practice games could get stuck after a Jester or Executioner win.
-- The practice win message kept repeating.
-- An Executioner with no possible target was stuck. They now become a Jester.
-- Bots' unfinished tasks stopped the crew from winning by tasks.
-- Mod messages from a meeting could keep arriving after the meeting ended.
+- Typing an unknown `/cmd` command now tells you it wasn't recognized.
+- Choosing Sprinter on the practice computer after finishing your tasks now gives you the kill button right away.
+- A Bodyguard no longer keeps guarding a player who is already dead.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -74,6 +71,10 @@ Above the Start button in the lobby, **Force Start** begins the game immediately
 3. Choose how many bots you want and how they vote.
 4. To change and test roles during the game, also turn on **Practice computer**.
 5. Start the game. With the practice computer on, use the computer on the map or press **F8**.
+
+## Extra colors
+
+The color picker includes Aqua, Navy, Wine, Olive, Hot Pink, Mango, Periwinkle, Highlighter, Peach, Indigo, Mint, Gold, and Lavender. Because Among Us only knows its own colors, you see the new color on your screen and other players see the closest normal color.
 
 ## Roles
 

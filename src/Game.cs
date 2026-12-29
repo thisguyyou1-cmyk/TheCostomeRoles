@@ -661,6 +661,8 @@ internal static class Game
             }
         }
 
+        foreach (var pair in Guarding.ToList())
+            if (!Net.Alive(Net.Find(pair.Key)) || !Net.Alive(Net.Find(pair.Value))) Guarding.Remove(pair.Key);
         CheckExecutioners();
         CheckEnd();
     }

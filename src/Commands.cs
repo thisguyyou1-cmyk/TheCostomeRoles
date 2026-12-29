@@ -25,7 +25,12 @@ internal static class Commands
         var command = (space < 0 ? text[1..] : text[1..space]).ToLowerInvariant();
         var args = space < 0 ? "" : text[(space + 1)..].Trim();
         if (command is "m" or "mr" or "role") command = "myrole";
-        if (!Known.Contains(command)) return false;
+        if (!Known.Contains(command))
+        {
+            if (!raw.Trim().StartsWith("/cmd", StringComparison.OrdinalIgnoreCase)) return false;
+            Reply(sender, "Unknown command. Type /cmd help to see the commands.");
+            return true;
+        }
         if (!hidden) Reply(sender, $"Other players could see that you typed /{command}. Use /cmd {command} to keep the command hidden.");
 
         try

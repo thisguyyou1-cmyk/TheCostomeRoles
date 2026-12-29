@@ -9,7 +9,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string Id = "the.custom.roles";
     public const string Name = "The Custom Roles";
-    public const string Version = "1.6.1";
+    public const string Version = "1.6.2";
 
     public static Plugin Instance { get; private set; } = null!;
 
@@ -17,6 +17,8 @@ public sealed class Plugin : BasePlugin
     {
         Instance = this;
         RoleCatalog.Load(Config);
+        try { CustomColors.Load(Config); }
+        catch (Exception ex) { Log.LogError($"Could not add custom colors: {ex}"); }
 
         var harmony = new Harmony(Id);
         var failed = 0;

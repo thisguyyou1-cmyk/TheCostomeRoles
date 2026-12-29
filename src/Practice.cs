@@ -72,7 +72,7 @@ internal static class Practice
         bot.isDummy = true;
 
         var used = Net.Players().Where(p => p.PlayerId != bot.PlayerId).Select(p => p.Data.DefaultOutfit.ColorId).ToHashSet();
-        var color = Enumerable.Range(0, Palette.PlayerColors.Length).FirstOrDefault(c => !used.Contains(c));
+        var color = Enumerable.Range(0, CustomColors.VanillaCount).FirstOrDefault(c => !used.Contains(c));
 
         bot.SetName(Prefix + id);
         bot.SetColor(color);
@@ -142,6 +142,11 @@ internal static class Practice
         Game.Later(0.3f, () =>
         {
             if (!Net.Alive(player)) return;
+            if (role == CustomRole.Sprinter && Game.State(player.PlayerId) is { } sprinter)
+            {
+                var (done, total) = Game.Tasks(player);
+                if (total > 0 && done >= total) sprinter.Revealed = true;
+            }
             Game.ApplyView(player);
             if (player.AmOwner)
             {
