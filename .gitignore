@@ -5,3 +5,4 @@ dist/
 .vs/
 .idea/
 .vscode/
+__pycache__/

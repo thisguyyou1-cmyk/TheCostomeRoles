@@ -211,6 +211,10 @@ dotnet build -c Release
 
 The built mod is `bin/Release/TheCustomRoles.dll`.
 
+## Discord setup script
+
+The script that sets up the Discord server is in the [discord](discord) folder.
+
 ## Credits
 
 The Custom Roles is inspired by host-only mods such as [Endless Host Roles](https://github.com/Gurge44/EndlessHostRoles). It runs on [BepInEx](https://github.com/BepInEx/BepInEx), which is included in the full install pack under its own license.
