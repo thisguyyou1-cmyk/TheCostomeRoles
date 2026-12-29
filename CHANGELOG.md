@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.4
+
+### New
+- Added a **Custom Roles Settings** button inside the regular Among Us settings. From there you can turn the mod off and back on.
+- Added custom ability buttons for roles like Medic, Oracle, Inspector, Bodyguard, and Arsonist. Stand near a player and click the button or press **F**.
+- Kill buttons now show a label for your role, such as SHOOT for the Sheriff and BITE for the Vampire.
+
 ## 1.6.3
 
 ### New

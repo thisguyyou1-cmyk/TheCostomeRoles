@@ -131,6 +131,11 @@ internal static class Practice
         return true;
     }
 
+    public static void RemoveAll()
+    {
+        foreach (var bot in Net.Players().Where(IsBot)) Remove(bot);
+    }
+
     private static void Remove(PlayerControl bot)
     {
         var id = bot.PlayerId;

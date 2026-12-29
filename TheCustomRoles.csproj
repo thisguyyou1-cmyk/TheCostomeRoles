@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TheCustomRoles</AssemblyName>
     <RootNamespace>TheCustomRoles</RootNamespace>
-    <Version>1.6.3</Version>
+    <Version>1.6.4</Version>
     <Description>The Custom Roles, a host-only Among Us BepInEx mod.</Description>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>

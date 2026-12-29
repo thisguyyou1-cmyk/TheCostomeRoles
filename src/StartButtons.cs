@@ -37,6 +37,14 @@ internal static class StartButtons
         }
     }
 
+    public static void Clear()
+    {
+        if (force != null) Object.Destroy(force.gameObject);
+        if (stop != null) Object.Destroy(stop.gameObject);
+        force = stop = null;
+        owner = null;
+    }
+
     private static void Hide()
     {
         if (force != null) force.gameObject.SetActive(false);

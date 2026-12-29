@@ -5,15 +5,12 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 **[Download the latest release](../../releases/latest)**
 
 <!-- PATCHNOTES -->
-## What's new in 1.6.3
+## What's new in 1.6.4
 
 ### New
-- Type `/RoleName` or `/cmd RoleName`, such as `/jester`, to see what that role does.
-
-### Fixed
-- Practice bots are now created more reliably and are added before the game starts.
-- Games with only two players no longer end right away.
-- Turning on bots in an online lobby now shows a clearer warning, because online servers block bots.
+- Added a **Custom Roles Settings** button inside the regular Among Us settings. From there you can turn the mod off and back on.
+- Added custom ability buttons for roles like Medic, Oracle, Inspector, Bodyguard, and Arsonist. Stand near a player and click the button or press **F**.
+- Kill buttons now show a label for your role, such as SHOOT for the Sheriff and BITE for the Vampire.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -58,6 +55,14 @@ Delete `BepInEx/plugins/TheCustomRoles.dll`. To remove BepInEx completely, also 
 By default every player gets a modded role when one is available. Turn off **Give everyone a modded role when possible** to use only the spawn chances.
 
 Settings are saved in `BepInEx/config/the.custom.roles.cfg`.
+
+## Turn the mod on or off
+
+Open the regular Among Us settings and click **Custom Roles Settings**. Use **Enable Mod** to turn the mod off or on. If you change it during a game, it switches once the game is over.
+
+## Custom buttons
+
+As the host, some roles get an ability button in the bottom right. Stand near another player and click it or press **F**. Other players still use the chat commands. You can turn these buttons off in **Custom Roles Settings**.
 
 ## Start buttons
 

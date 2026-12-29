@@ -53,6 +53,16 @@ internal static class CustomColors
         Palette.ColorNames = Palette.ColorNames.Concat(Colors.Select(_ => Palette.ColorNames[0])).ToArray();
     }
 
+    public static void Unload()
+    {
+        if (Palette.PlayerColors.Length <= VanillaCount) return;
+        Palette.PlayerColors = Palette.PlayerColors.Take(VanillaCount).ToArray();
+        Palette.ShadowColors = Palette.ShadowColors.Take(VanillaCount).ToArray();
+        Palette.TextColors = Palette.TextColors.Take(VanillaCount).ToArray();
+        Palette.TextOutlineColors = Palette.TextOutlineColors.Take(VanillaCount).ToArray();
+        Palette.ColorNames = Palette.ColorNames.Take(VanillaCount).ToArray();
+    }
+
     public static string Name(int id) => Colors[id - VanillaCount].Name;
 
     public static int ChosenId => Chosen >= 0 && Chosen < Colors.Length && Palette.PlayerColors.Length > VanillaCount ? VanillaCount + Chosen : -1;

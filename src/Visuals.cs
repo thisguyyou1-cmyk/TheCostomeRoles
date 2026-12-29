@@ -278,6 +278,27 @@ internal static class HomeScreenPatch
         RevealAt = Time.time + 4f;
     });
 
+    public static void Remove()
+    {
+        var background = GameObject.Find("CustomRolesBackground");
+        if (background != null) Object.Destroy(background);
+        if (Greeting != null) Object.Destroy(Greeting.gameObject);
+        Greeting = null;
+        var particles = Object.FindObjectOfType<PlayerParticles>(true);
+        if (particles != null) particles.gameObject.SetActive(true);
+        if (background != null && background.transform.parent != null)
+        {
+            foreach (var t in background.transform.parent.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != "BackgroundTexture") continue;
+                t.gameObject.SetActive(true);
+                var pos = t.position;
+                t.position = new Vector3(pos.x, 0f, pos.z);
+            }
+        }
+        Revealed = false;
+    }
+
     private static Sprite? LoadSprite()
     {
         using var stream = typeof(HomeScreenPatch).Assembly.GetManifestResourceStream("TheCustomRoles.newyear-bg.jpg");
