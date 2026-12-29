@@ -4,7 +4,6 @@ Run:      python setup_server.py
 Preview:  python setup_server.py --preview
 """
 
-import getpass
 import json
 import os
 import re
@@ -338,14 +337,31 @@ def preview(plan):
                 print(f"      - {post['title']}")
 
 
+def ask_token():
+    print("Paste your bot token with Ctrl+V or a right-click, then press Enter.")
+    while True:
+        token = input("Bot token: ")
+        token = "".join(c for c in token if c.isprintable()).strip().strip('"').strip("'")
+        if token.lower().startswith("bot "):
+            token = token[4:].strip()
+        if token:
+            return token
+        print("No token was entered. Copy the token again and paste it here.")
+
+
 def main():
     plan = layout()
     if "--preview" in sys.argv:
         preview(plan)
         return
-    token = os.environ.get("DISCORD_BOT_TOKEN") or getpass.getpass("Paste your bot token (hidden): ").strip()
+    token = os.environ.get("DISCORD_BOT_TOKEN") or ask_token()
     api = Discord(token)
-    me = api.call("GET", "/users/@me")
+    try:
+        me = api.call("GET", "/users/@me")
+    except RuntimeError as error:
+        if "(401)" in str(error):
+            raise RuntimeError("Discord rejected that token. In the Developer Portal, open Bot, click Reset Token, and copy the new token.") from None
+        raise
     guilds = api.call("GET", "/users/@me/guilds")
     if not guilds:
         print(f"The bot isn't in any server yet. Open this link to invite it:\n"
