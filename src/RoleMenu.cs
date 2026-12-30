@@ -813,6 +813,8 @@ internal static class NumberStep
         option.Value = next;
         RoleMenu.RefreshNumber(number, option);
         if (option == RoleCatalog.LobbySize) Guard.Run("LobbySize", BigLobbies.Changed);
+        if (option == RoleCatalog.Map && GameStartManager.Instance != null)
+            Guard.Run("MapPreview", () => GameStartManager.Instance.UpdateMapImage((MapNames)GameOptionsManager.Instance.CurrentGameOptions.MapId));
         return false;
     }
 }

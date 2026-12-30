@@ -118,6 +118,8 @@ internal static class Commands
                         return;
                     }
                     RoleCatalog.Map.Value = pick;
+                    if (GameStartManager.Instance != null && GameOptionsManager.Instance?.CurrentGameOptions != null)
+                        GameStartManager.Instance.UpdateMapImage((MapNames)GameOptionsManager.Instance.CurrentGameOptions.MapId);
                     Net.Broadcast($"Map: {maps[pick]}. {CustomMaps.Describe(pick)}", maps[pick]);
                     return;
                 }

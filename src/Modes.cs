@@ -2,6 +2,7 @@ using System.Collections;
 using AmongUs.GameOptions;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
+using TMPro;
 using UnityEngine;
 
 namespace TheCustomRoles;
@@ -56,6 +57,7 @@ internal static class Modes
 
     public static bool Prepared => saved != null;
     public static bool Dleks;
+    public static int ShipToLoad = -1;
 
     public static void Prepare()
     {
@@ -78,11 +80,8 @@ internal static class Modes
         };
 
         var choice = RoleCatalog.Map.Int;
-        if (!Practice.Computer)
-        {
-            CustomMaps.Current = CustomMaps.For(choice);
-            if (choice == CustomMaps.RandomChoice) CustomMaps.Current = CustomMaps.All[UnityEngine.Random.Range(0, CustomMaps.All.Length)];
-        }
+        CustomMaps.Current = CustomMaps.For(choice);
+        if (choice == CustomMaps.RandomChoice) CustomMaps.Current = CustomMaps.All[UnityEngine.Random.Range(0, CustomMaps.All.Length)];
         var map = CustomMaps.Current != null ? (byte)CustomMaps.Current.Base : choice switch
         {
             1 => (byte)UnityEngine.Random.Range(0, 6),
@@ -91,8 +90,8 @@ internal static class Modes
             _ => options.MapId,
         };
         Dleks = map == (byte)MapNames.Dleks;
-        options.MapId = Dleks ? (byte)MapNames.Skeld : map;
-        CustomMaps.Apply(options);
+        ShipToLoad = CustomMaps.Current != null || choice is 1 or 2 or 3 ? (Dleks ? (int)MapNames.Dleks : map) : -1;
+        WriteMap(options, Dleks ? (byte)MapNames.Skeld : map);
 
         switch (Current)
         {
@@ -128,6 +127,23 @@ internal static class Modes
                 options.NumLongTasks = UnityEngine.Random.Range(0, 3);
                 break;
         }
+
+        CustomMaps.Apply(options);
+        var live = GameOptionsManager.Instance.CurrentGameOptions?.TryCast<NormalGameOptionsV12>();
+        if (live != null && live.Pointer != options.Pointer)
+        {
+            live.MapId = options.MapId;
+            live.KillCooldown = options.KillCooldown;
+            live.PlayerSpeedMod = options.PlayerSpeedMod;
+            live.CrewLightMod = options.CrewLightMod;
+            live.ImpostorLightMod = options.ImpostorLightMod;
+            live.NumImpostors = options.NumImpostors;
+            live.NumCommonTasks = options.NumCommonTasks;
+            live.NumShortTasks = options.NumShortTasks;
+            live.NumLongTasks = options.NumLongTasks;
+        }
+        if (CustomMaps.Current != null)
+            Plugin.Instance.Log.LogInfo($"Custom map: {CustomMaps.Current.Name} on {(MapNames)ShipToLoad}");
 
         if (!IsClassic)
             foreach (var role in VanillaRoles.Roles)
@@ -208,6 +224,7 @@ internal static class Modes
     public static void Restore(bool sync = true)
     {
         Dleks = false;
+        ShipToLoad = -1;
         CustomMaps.Clear();
         if (saved == null) return;
         var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
@@ -227,6 +244,14 @@ internal static class Modes
                 GameManager.Instance.LogicOptions.SyncOptions();
         }
         saved = null;
+    }
+
+    public static void WriteMap(NormalGameOptionsV12 options, byte map)
+    {
+        options.MapId = map;
+        var manager = GameOptionsManager.Instance;
+        var current = manager != null ? manager.CurrentGameOptions?.TryCast<NormalGameOptionsV12>() : null;
+        if (current != null && current.Pointer != options.Pointer) current.MapId = map;
     }
 
     public static void Assign(List<PlayerControl> players, Dictionary<byte, RoleTypes> vanilla)
@@ -359,22 +384,26 @@ internal static class StartGameHostPatch
     public static void Postfix(AmongUsClient __instance, ref Il2CppSystem.Collections.IEnumerator __result)
     {
         if (!Round.Allowed) return;
-        var dleks = Modes.Dleks && __instance.ShipPrefabs != null && __instance.ShipPrefabs.Count > (int)MapNames.Dleks;
-        __result = StartHost(__instance, __result, dleks).WrapToIl2Cpp();
+        var ship = Modes.ShipToLoad;
+        if (ship < 0 && Modes.Dleks) ship = (int)MapNames.Dleks;
+        if (ship >= 0 && (__instance.ShipPrefabs == null || __instance.ShipPrefabs.Count <= ship)) ship = -1;
+        __result = StartHost(__instance, __result, ship).WrapToIl2Cpp();
     }
 
-    private static IEnumerator StartHost(AmongUsClient client, Il2CppSystem.Collections.IEnumerator original, bool dleks)
+    private static IEnumerator StartHost(AmongUsClient client, Il2CppSystem.Collections.IEnumerator original, int ship)
     {
-        if (dleks && ShipStatus.Instance == null)
+        if (ship >= 0 && ShipStatus.Instance == null)
         {
-            client.ShipLoadingAsyncHandle = client.ShipPrefabs[(int)MapNames.Dleks].InstantiateAsync(null, false);
+            var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
+            if (options != null) Modes.WriteMap(options, ship == (int)MapNames.Dleks ? (byte)MapNames.Skeld : (byte)ship);
+            client.ShipLoadingAsyncHandle = client.ShipPrefabs[ship].InstantiateAsync(null, false);
             yield return client.ShipLoadingAsyncHandle;
             if (client == null || !client.AmHost || !client.ShipLoadingAsyncHandle.IsValid()) yield break;
-            var ship = client.ShipLoadingAsyncHandle.Result;
+            var loaded = client.ShipLoadingAsyncHandle.Result;
             client.ShipLoadingAsyncHandle = default;
-            if (ship != null)
+            if (loaded != null)
             {
-                ShipStatus.Instance = ship.GetComponent<ShipStatus>();
+                ShipStatus.Instance = loaded.GetComponent<ShipStatus>();
                 client.Spawn(ShipStatus.Instance, -2, InnerNet.SpawnFlags.None);
             }
         }
@@ -397,13 +426,43 @@ internal static class DleksVentPatch
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.UpdateMapImage))]
 internal static class MapImagePatch
 {
+    private static TextMeshPro? label;
+
     public static void Prefix(GameStartManager __instance, [HarmonyArgument(0)] ref MapNames map)
     {
+        var custom = CustomMaps.Selected;
+        if (custom != null) map = custom.Base == MapNames.Dleks ? MapNames.Skeld : custom.Base;
         if (__instance.AllMapIcons == null) return;
         foreach (var icon in __instance.AllMapIcons)
             if (icon != null && icon.Name == map) return;
         map = MapNames.Skeld;
     }
+
+    public static void Postfix(GameStartManager __instance) => Guard.Run("MapLabel", () =>
+    {
+        if (__instance.MapImage == null) return;
+        var choice = RoleCatalog.Map.Int;
+        var text = CustomMaps.Selected?.Name ?? (choice == CustomMaps.RandomChoice ? "Random custom" : "");
+        if (text.Length == 0)
+        {
+            if (label != null) label.gameObject.SetActive(false);
+            return;
+        }
+        if (label == null || label.transform.parent != __instance.MapImage.transform)
+        {
+            var go = new GameObject("CustomMapLabel");
+            go.transform.SetParent(__instance.MapImage.transform, false);
+            go.transform.localPosition = new Vector3(0f, -0.55f, -1f);
+            label = go.AddComponent<TextMeshPro>();
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontSize = 1.6f;
+            label.color = Color.white;
+            label.outlineWidth = 0.2f;
+            label.outlineColor = Color.black;
+        }
+        label.gameObject.SetActive(true);
+        label.text = text;
+    });
 }
 
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Start))]

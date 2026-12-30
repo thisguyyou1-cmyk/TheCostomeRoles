@@ -248,11 +248,18 @@ internal static class CustomMaps
         if (map == null || ship == null) return;
         ship.CameraColor = map.Sky;
         if (Camera.main != null) Camera.main.backgroundColor = map.Sky;
-        foreach (var renderer in ship.GetComponentsInChildren<SpriteRenderer>(true))
+        var renderers = ship.GetComponentsInChildren<SpriteRenderer>(true);
+        if (renderers == null) return;
+        foreach (var renderer in renderers)
         {
-            if (renderer == null || renderer.GetComponentInParent<Vent>() != null || renderer.GetComponentInParent<Console>() != null) continue;
-            var c = renderer.color;
-            renderer.color = new Color(c.r * map.Tint.r, c.g * map.Tint.g, c.b * map.Tint.b, c.a);
+            if (renderer == null) continue;
+            try
+            {
+                if (renderer.GetComponentInParent<Vent>() != null || renderer.GetComponentInParent<Console>() != null) continue;
+                var c = renderer.color;
+                renderer.color = new Color(c.r * map.Tint.r, c.g * map.Tint.g, c.b * map.Tint.b, c.a);
+            }
+            catch (Exception ex) { Plugin.Error("MapTint", ex); }
         }
     }
 }

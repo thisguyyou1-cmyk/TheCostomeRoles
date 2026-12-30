@@ -7,13 +7,12 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.7
+## What's new in 1.7.8
 
 ### Fixed
-- Fixed a crash that could happen when equipping custom wardrobe items.
-- Custom wardrobe items now load their images more safely.
-- The Snitch no longer causes an error when a player's tasks are not ready yet.
-- Custom map door events now skip maps that have no doors.
+- Custom maps now load the map you picked, including its speed, vision, and events.
+- The lobby map picture now shows the custom map you selected.
+- Random, Rotation, and Dleks now load the map that was chosen for that game.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->

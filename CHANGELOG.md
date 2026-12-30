@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.8
+
+### Fixed
+- Custom maps now load the map you picked, including its speed, vision, and events.
+- The lobby map picture now shows the custom map you selected.
+- Random, Rotation, and Dleks now load the map that was chosen for that game.
+
 ## 1.7.7
 
 ### Fixed
