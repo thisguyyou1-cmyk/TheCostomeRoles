@@ -21,7 +21,7 @@ public static class Hotkeys
 
     internal static bool Pressed(MiraKeybind bind)
     {
-        if (!HudManager.InstanceExists) return false;
+        if (!HudManager.InstanceExists || HexPicker.Capturing) return false;
         var hud = HudManager.Instance;
         if (hud.Chat != null && hud.Chat.IsOpenOrOpening) return false;
         if (hud.GameMenu != null && hud.GameMenu.IsOpen) return false;

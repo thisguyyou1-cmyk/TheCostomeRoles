@@ -136,6 +136,7 @@ internal static class RoleMenu
         if (menu.QuotaTabSelectables == null) menu.InitialSetup();
         if (menu.roleTabs == null || menu.roleTabs.Count == 0) menu.SetQuotaTab();
         vanillaList = menu.RoleChancesSettings;
+        vanillaInner = menu.scrollBar.Inner;
         if (moddedList == null)
         {
             moddedList = Object.Instantiate(vanillaList, vanillaList.transform.parent);
@@ -146,8 +147,16 @@ internal static class RoleMenu
         Modded = true;
         vanillaList.SetActive(false);
         menu.RoleChancesSettings = moddedList;
-        menu.scrollBar.Inner = moddedList.transform;
+        Scroll(moddedList.transform);
         moddedList.SetActive(true);
+    }
+
+    private static Transform? vanillaInner;
+
+    private static void Scroll(Transform content)
+    {
+        var inner = vanillaInner;
+        Menu.scrollBar.Inner = inner != null && content.IsChildOf(inner) ? inner : content;
     }
 
     private static void Leave()
@@ -163,7 +172,7 @@ internal static class RoleMenu
         if (vanillaList != null)
         {
             menu.RoleChancesSettings = vanillaList;
-            menu.scrollBar.Inner = vanillaList.transform;
+            menu.scrollBar.Inner = vanillaInner != null ? vanillaInner : vanillaList.transform;
             vanillaList.SetActive(true);
             menu.roleChances = new Il2CppSystem.Collections.Generic.List<RoleOptionSetting>();
             menu.QuotaTabSelectables = new Il2CppSystem.Collections.Generic.List<UiElement>();
@@ -190,7 +199,7 @@ internal static class RoleMenu
         moddedList!.SetActive(true);
         menu.AdvancedRolesSettings.SetActive(false);
         menu.RoleChancesSettings = moddedList;
-        menu.scrollBar.Inner = moddedList.transform;
+        Scroll(moddedList.transform);
 
         for (var i = moddedList.transform.childCount - 1; i >= 0; i--)
             Object.DestroyImmediate(moddedList.transform.GetChild(i).gameObject);
@@ -434,7 +443,7 @@ internal static class RoleMenu
 
         moddedList!.SetActive(false);
         menu.AdvancedRolesSettings.SetActive(true);
-        menu.scrollBar.Inner = adv;
+        Scroll(adv);
 
         if (image != null) image.gameObject.SetActive(false);
         if (menu.roleScreenshot != null) menu.roleScreenshot.gameObject.SetActive(false);

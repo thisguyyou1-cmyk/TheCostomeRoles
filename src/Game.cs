@@ -233,7 +233,7 @@ internal static class Game
             foreach (var role in Shuffle(roles).OrderByDescending(r => r.Chance >= 100))
             {
                 if (pool.Count == 0 || total >= limit) return;
-                if (given[role.Id] >= role.Count * scale) continue;
+                if (pass >= role.Count * scale) continue;
                 if (!MiraAPI.Utilities.Helpers.CheckChance(role.Chance)) continue;
                 Give(role);
             }

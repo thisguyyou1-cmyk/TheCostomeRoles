@@ -296,7 +296,7 @@ internal static class LobbyBoardMenu
     private static MainMenuManager? owner;
     private static TextMeshPro? home;
     private static PassiveButton? join;
-    private static TextMeshPro? joinLabel;
+    private static readonly List<TextMeshPro> joinLabels = new();
     private static float nextRefresh;
     private static SharedLobby? shown;
 
@@ -332,7 +332,8 @@ internal static class LobbyBoardMenu
         if (join != null)
         {
             join.gameObject.SetActive(shown != null);
-            if (shown != null && joinLabel != null) joinLabel.text = $"JOIN {shown.Code}";
+            if (shown != null)
+                foreach (var label in joinLabels) if (label != null) label.text = $"JOIN {shown.Code}";
         }
     }
 
@@ -367,11 +368,12 @@ internal static class LobbyBoardMenu
             var renderer = part != null ? part.GetComponent<SpriteRenderer>() : null;
             if (renderer != null) renderer.color = new Color(0.3f, 0.75f, 0.35f);
         }
-        joinLabel = join.buttonText != null ? join.buttonText : join.GetComponentInChildren<TextMeshPro>(true);
-        if (joinLabel != null)
+        joinLabels.Clear();
+        foreach (var label in join.GetComponentsInChildren<TextMeshPro>(true))
         {
-            Visuals.Untranslate(joinLabel);
-            joinLabel.enableWordWrapping = false;
+            Visuals.Untranslate(label);
+            label.enableWordWrapping = false;
+            joinLabels.Add(label);
         }
         join.OnClick = new Button.ButtonClickedEvent();
         join.OnClick.AddListener((Action)(() => Guard.Run("JoinSharedLobby", Join)));
@@ -405,7 +407,7 @@ internal static class LobbyBoardMenu
         if (join != null) Object.Destroy(join.gameObject);
         home = null;
         join = null;
-        joinLabel = null;
+        joinLabels.Clear();
         owner = null;
     }
 }

@@ -357,6 +357,18 @@ internal static class TickPatch
 
 internal static class HostKill
 {
+    public static void Keys(Rewired.Player? input)
+    {
+        if (input == null || !Guard.Live || !Game.Started || !HudManager.InstanceExists) return;
+        var local = PlayerControl.LocalPlayer;
+        if (!Net.Alive(local) || local.Data.Role == null || local.Data.Role.IsImpostor || !Game.HasDesyncKill(local)) return;
+        var hud = HudManager.Instance;
+        if (hud.Chat != null && hud.Chat.IsOpenOrOpening) return;
+        if (input.GetButtonDown(RewiredConsts.Action.ActionSecondary) && hud.KillButton != null) hud.KillButton.DoClick();
+        if (input.GetButtonDown(RewiredConsts.Action.UseVent) && Game.HostCanVent(local) && hud.ImpostorVentButton != null && hud.ImpostorVentButton.isActiveAndEnabled)
+            hud.ImpostorVentButton.DoClick();
+    }
+
     public static void Update()
     {
         var local = PlayerControl.LocalPlayer;
@@ -405,6 +417,18 @@ internal static class HostKill
         }
         else button.SetDisabled();
     }
+}
+
+[HarmonyPatch(typeof(KeyboardJoystick), nameof(KeyboardJoystick.HandleHud))]
+internal static class HostKillKeyPatch
+{
+    public static void Postfix() => Guard.Run("HostKillKey", () => HostKill.Keys(KeyboardJoystick.player));
+}
+
+[HarmonyPatch(typeof(ConsoleJoystick), nameof(ConsoleJoystick.HandleHUD))]
+internal static class HostKillPadPatch
+{
+    public static void Postfix() => Guard.Run("HostKillPad", () => HostKill.Keys(ConsoleJoystick.player));
 }
 
 [HarmonyPatch(typeof(KillButton), nameof(KillButton.SetTarget))]

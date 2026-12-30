@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.4
+
+### New
+- A **HEX COLOR** button in the color menu lets you type or paste any hex color code for your crewmate.
+
+### Fixed
+- Color chips no longer stay highlighted after you move the mouse away.
+- The normal role settings still scroll after you open Modded Roles.
+- The host can now use the kill and vent keys with roles like the Sheriff and Serial Killer.
+- Role spawn chances now match the percentage you set.
+- The lobby join button on the home screen now shows the lobby code.
+
 ## 1.7.3
 
 ### Improved

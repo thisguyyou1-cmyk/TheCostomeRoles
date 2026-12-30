@@ -7,19 +7,17 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.3
+## What's new in 1.7.4
 
-### Improved
-- Custom colors now stay available even when the mod is turned off.
+### New
+- A **HEX COLOR** button in the color menu lets you type or paste any hex color code for your crewmate.
 
 ### Fixed
-- Players can no longer move or do tasks before the intro starts.
-- A living Sheriff or Vigilante no longer stops the crew from winning by tasks.
-- The host can now use vents as the Serial Killer and in Free For All.
-- Kill cooldowns for roles like the Sheriff and Serial Killer are no longer cut short after meetings.
-- An Executioner who becomes a Jester now gets the Jester's vent ability right away.
-- Moving the mouse off a color in the wardrobe now shows your equipped custom color again.
-- A kill that doesn't go through no longer stops the attacker from using ziplines.
+- Color chips no longer stay highlighted after you move the mouse away.
+- The normal role settings still scroll after you open Modded Roles.
+- The host can now use the kill and vent keys with roles like the Sheriff and Serial Killer.
+- Role spawn chances now match the percentage you set.
+- The lobby join button on the home screen now shows the lobby code.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -144,6 +142,8 @@ Above the Start button in the lobby, **Force Start** begins the game immediately
 ## Extra colors
 
 The color picker includes Aqua, Navy, Wine, Olive, Hot Pink, Mango, Periwinkle, Highlighter, Peach, Indigo, Mint, Gold, and Lavender. Because Among Us only knows its own colors, you see the new color on your screen and other players see the closest normal color.
+
+Click **HEX COLOR** under the colors to use any color you like. Type a hex code such as `FF8800`, or paste one with **Ctrl+V**, then press **Enter**.
 
 ## Roles
 

@@ -26,6 +26,8 @@ internal static class CustomColors
 
     public static int VanillaCount = 18;
     private static ConfigEntry<int>? saved;
+    private static ConfigEntry<string>? hex;
+    public static int HexValue = 0xFF4FA3;
     public static bool Bypass;
 
     public static int Chosen
@@ -34,28 +36,97 @@ internal static class CustomColors
         set { if (saved != null) saved.Value = value; }
     }
 
-    public static bool IsCustom(int id) => id >= VanillaCount && id < VanillaCount + Colors.Length;
+    private static int Count => Colors.Length + 1;
+    public static int HexId => VanillaCount + Colors.Length;
+
+    public static bool IsCustom(int id) => id >= VanillaCount && id < VanillaCount + Count;
 
     private static Color32 C(int rgb) => new((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
     public static void Load(ConfigFile config)
     {
         saved = config.Bind("Internal", "CustomColor", -1, "Selected custom crewmate color.");
+        hex = config.Bind("Internal", "HexColor", "FF4FA3", "Color picked with the hex color picker.");
+        if (TryParseHex(hex.Value, out var parsed)) HexValue = parsed;
         VanillaCount = Palette.PlayerColors.Length;
         if (VanillaCount != 18) return;
 
-        var main = Colors.Select(c => C(c.Main));
-        var shadow = Colors.Select(c => C(c.Shadow));
+        var main = Colors.Select(c => C(c.Main)).Append(C(HexValue)).ToArray();
+        var shadow = Colors.Select(c => C(c.Shadow)).Append(Shade(HexValue)).ToArray();
         Palette.PlayerColors = Palette.PlayerColors.Concat(main).ToArray();
         Palette.ShadowColors = Palette.ShadowColors.Concat(shadow).ToArray();
         Palette.TextColors = Palette.TextColors.Concat(main).ToArray();
         Palette.TextOutlineColors = Palette.TextOutlineColors.Concat(shadow).ToArray();
-        Palette.ColorNames = Palette.ColorNames.Concat(Colors.Select(_ => Palette.ColorNames[0])).ToArray();
+        Palette.ColorNames = Palette.ColorNames.Concat(main.Select(_ => Palette.ColorNames[0])).ToArray();
+        Paint(HexValue);
     }
 
-    public static string Name(int id) => Colors[id - VanillaCount].Name;
+    private static Color32 Shade(int rgb)
+    {
+        var c = C(rgb);
+        return new Color32((byte)(c.r * 0.62f), (byte)(c.g * 0.62f), (byte)(c.b * 0.62f), 255);
+    }
 
-    public static int ChosenId => Chosen >= 0 && Chosen < Colors.Length && Palette.PlayerColors.Length > VanillaCount ? VanillaCount + Chosen : -1;
+    public static bool TryParseHex(string? text, out int rgb)
+    {
+        rgb = 0;
+        var value = (text ?? "").Trim().TrimStart('#');
+        if (value.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) value = value[2..];
+        if (value.Length == 3) value = string.Concat(value.Select(ch => new string(ch, 2)));
+        if (value.Length != 6 || !value.All(Uri.IsHexDigit)) return false;
+        rgb = Convert.ToInt32(value, 16);
+        return true;
+    }
+
+    public static string HexText(int rgb) => "#" + rgb.ToString("X6");
+
+    public static void Paint(int rgb)
+    {
+        if (Palette.PlayerColors.Length <= HexId) return;
+        var main = C(rgb);
+        // Detective notes key their materials by color, so the hex slot must stay unique.
+        for (var tries = 0; tries < 64 && Taken(main); tries++) main = new Color32(main.r, main.g, (byte)(main.b ^ (tries + 1)), 255);
+        var shadow = Shade(rgb);
+        Palette.PlayerColors[HexId] = main;
+        Palette.TextColors[HexId] = main;
+        Palette.ShadowColors[HexId] = shadow;
+        Palette.TextOutlineColors[HexId] = shadow;
+    }
+
+    private static bool Taken(Color32 color)
+    {
+        for (var i = 0; i < HexId; i++)
+        {
+            var other = Palette.PlayerColors[i];
+            if (other.r == color.r && other.g == color.g && other.b == color.b) return true;
+        }
+        return false;
+    }
+
+    public static void SaveHex(int rgb)
+    {
+        HexValue = rgb;
+        if (hex != null) hex.Value = rgb.ToString("X6");
+        Paint(rgb);
+    }
+
+    public static void Equip(int id)
+    {
+        var fallback = Fallback(id);
+        Chosen = id - VanillaCount;
+        DataManager.Player.Customization.Color = fallback;
+        DataManager.Player.Save();
+        var local = PlayerControl.LocalPlayer;
+        if (local != null && local.Data != null)
+        {
+            if (local.Data.DefaultOutfit.ColorId == fallback) RefreshLocal();
+            else local.CmdCheckColor(fallback);
+        }
+    }
+
+    public static string Name(int id) => id == HexId ? HexText(HexValue) : Colors[id - VanillaCount].Name;
+
+    public static int ChosenId => Chosen >= 0 && Chosen < Count && Palette.PlayerColors.Length > VanillaCount ? VanillaCount + Chosen : -1;
 
     public static int LocalSlot()
     {
@@ -153,7 +224,7 @@ internal static class ColorTabLayoutPatch
         if (chips == null || chips.Count <= CustomColors.VanillaCount) return;
         const int columns = 6;
         var rows = Mathf.CeilToInt(chips.Count / (float)columns);
-        var height = __instance.YOffset * 4.2f;
+        var height = __instance.YOffset * 3.6f;
         var step = height / Math.Max(1, rows - 1);
         var scale = Mathf.Min(1f, step / __instance.YOffset);
         for (var i = 0; i < chips.Count; i++)
@@ -166,10 +237,11 @@ internal static class ColorTabLayoutPatch
         }
         var custom = CustomColors.ChosenId;
         if (custom >= 0) __instance.currentColor = custom;
+        HexPicker.Attach(__instance, __instance.YStart - height - step * 0.95f);
         if (ActiveInputManager.currentControlType != ActiveInputManager.InputType.Keyboard) return;
         foreach (var chip in chips)
         {
-            chip.Button.OnMouseOut = new UnityEngine.Events.UnityEvent();
+            chip.Button.OnMouseOut.RemoveAllListeners();
             chip.Button.OnMouseOut.AddListener((Action)(() =>
             {
                 var chosen = CustomColors.ChosenId;
@@ -219,17 +291,7 @@ internal static class ColorEquipPatch
         var id = __instance.currentColor;
         if (CustomColors.IsCustom(id))
         {
-            if (CustomColors.ChosenId == id) return false;
-            var fallback = CustomColors.Fallback(id);
-            CustomColors.Chosen = id - CustomColors.VanillaCount;
-            DataManager.Player.Customization.Color = fallback;
-            DataManager.Player.Save();
-            var local = PlayerControl.LocalPlayer;
-            if (local != null && local.Data != null)
-            {
-                if (local.Data.DefaultOutfit.ColorId == fallback) CustomColors.RefreshLocal();
-                else local.CmdCheckColor(fallback);
-            }
+            if (CustomColors.ChosenId != id) CustomColors.Equip(id);
             return false;
         }
 
