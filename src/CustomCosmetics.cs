@@ -38,7 +38,7 @@ internal static class CustomCosmetics
     private static bool built;
 
     public static bool Ready => built && Items.Count > 0;
-    public static bool Listing;
+    private static IntPtr installedOn;
     private static IntPtr cachedLocal;
 
     public static string Empty(CosmeticSlot slot) => slot switch
@@ -69,8 +69,34 @@ internal static class CustomCosmetics
             ClassInjector.RegisterTypeInIl2Cpp<CustomPreviewAsset>();
             registered = true;
         }
+        if (HatManager.InstanceExists) Install(HatManager.Instance);
+    }
+
+    /// <summary>Adds the custom cosmetics to the game's own cosmetic lists.</summary>
+    public static void Install(HatManager manager)
+    {
+        if (manager == null || manager.allHats == null || manager.allVisors == null || manager.allNamePlates == null) return;
+        if (installedOn == manager.Pointer && manager.allHats.Length > 0 && HasCustom(manager)) return;
         Build();
+        if (!Ready) return;
+        installedOn = manager.Pointer;
+        manager.allHats = WithCustom(manager.allHats, CosmeticSlot.Hat);
+        manager.allVisors = WithCustom(manager.allVisors, CosmeticSlot.Visor);
+        manager.allNamePlates = WithCustom(manager.allNamePlates, CosmeticSlot.Plate);
         Restore();
+    }
+
+    private static bool HasCustom(HatManager manager)
+    {
+        var hats = manager.allHats;
+        for (var i = 0; i < Math.Min(hats.Length, 3); i++)
+            if (Find(hats[i]) != null) return true;
+        return false;
+    }
+
+    public static void Ensure()
+    {
+        if (registered && HatManager.InstanceExists) Install(HatManager.Instance);
     }
 
     private static void Build()
@@ -87,6 +113,7 @@ internal static class CustomCosmetics
             try { Add(parts[0], parts[1], parts[2], parts[3]); }
             catch (Exception ex) { Plugin.Error("Cosmetic " + parts[1], ex); }
         }
+        Plugin.Instance.Log.LogInfo($"Loaded {Items.Count} custom cosmetics.");
     }
 
     private static Stream? Resource(string name) =>
@@ -190,10 +217,9 @@ internal static class CustomCosmetics
         Order.Add(item);
     }
 
-    public static Il2CppReferenceArray<T> WithCustom<T>(Il2CppReferenceArray<T> vanilla, CosmeticSlot slot) where T : CosmeticData
+    private static Il2CppReferenceArray<T> WithCustom<T>(Il2CppReferenceArray<T> vanilla, CosmeticSlot slot) where T : CosmeticData
     {
-        if (!Ready || !Listing || vanilla == null) return vanilla!;
-        var list = vanilla.ToList();
+        var list = vanilla.Where(item => item != null && Find(item) == null).ToList();
         var custom = Order.Where(item => item.Slot == slot).Select(item => item.Data.Cast<T>()).ToList();
         var at = list.Count > 0 && IsEmpty(slot, list[0].ProductId) ? 1 : 0;
         list.InsertRange(at, custom);
@@ -253,6 +279,39 @@ internal static class CustomCosmetics
         if (c == null) return;
         foreach (var slot in Slots)
             if (Find(Read(c, slot)) != null) Write(c, slot, Empty(slot));
+    }
+
+    public static void Equipped(CosmeticSlot slot, string? id)
+    {
+        var c = Customization;
+        if (c == null || id == null) return;
+        var stored = Read(c, slot);
+        if (Find(id) != null)
+        {
+            if (stored != id && !IsEmpty(slot, stored)) return;
+            Choose(slot, id);
+            Write(c, slot, id);
+        }
+        else if (stored == id) Choose(slot, "");
+        ApplyTo(PlayerControl.LocalPlayer);
+    }
+
+    public static void ApplyTo(PlayerControl? player)
+    {
+        if (!Ready || player == null || player.Data == null || player.cosmetics == null) return;
+        var local = PlayerControl.LocalPlayer;
+        if (local == null || local.Pointer != player.Pointer) return;
+        var outfit = player.CurrentOutfit;
+        if (outfit == null) return;
+        var layer = player.cosmetics;
+
+        var hat = Find(Shown(CosmeticSlot.Hat, outfit.HatId));
+        if (hat != null && layer.hat != null && (layer.hat.Hat == null || layer.hat.Hat.Pointer != hat.Data.Pointer))
+            layer.hat.SetHat(hat.Data.Cast<HatData>(), outfit.ColorId);
+
+        var visor = Find(Shown(CosmeticSlot.Visor, outfit.VisorId));
+        if (visor != null && layer.visor != null && (layer.visor.visorData == null || layer.visor.visorData.Pointer != visor.Data.Pointer))
+            layer.visor.SetVisor(visor.Data.Cast<VisorData>(), outfit.ColorId);
     }
 
     public static string Network(CosmeticSlot slot, string id) => Find(id) != null ? Empty(slot) : id;
@@ -440,27 +499,17 @@ internal static class CustomPlateLookupPatch
 }
 
 [AlwaysOn]
-[HarmonyPatch(typeof(HatManager), nameof(HatManager.GetUnlockedHats))]
-internal static class CustomHatListPatch
+[HarmonyPatch(typeof(HatManager), nameof(HatManager.Initialize))]
+internal static class CustomCosmeticInstallPatch
 {
-    public static void Postfix(ref Il2CppReferenceArray<HatData> __result) =>
-        __result = CustomCosmetics.WithCustom(__result, CosmeticSlot.Hat);
+    public static void Postfix(HatManager __instance) => Guard.Run("CustomCosmetics", () => CustomCosmetics.Install(__instance));
 }
 
 [AlwaysOn]
-[HarmonyPatch(typeof(HatManager), nameof(HatManager.GetUnlockedVisors))]
-internal static class CustomVisorListPatch
+[HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start))]
+internal static class CustomCosmeticMenuInstallPatch
 {
-    public static void Postfix(ref Il2CppReferenceArray<VisorData> __result) =>
-        __result = CustomCosmetics.WithCustom(__result, CosmeticSlot.Visor);
-}
-
-[AlwaysOn]
-[HarmonyPatch(typeof(HatManager), nameof(HatManager.GetUnlockedNamePlates))]
-internal static class CustomPlateListPatch
-{
-    public static void Postfix(ref Il2CppReferenceArray<NamePlateData> __result) =>
-        __result = CustomCosmetics.WithCustom(__result, CosmeticSlot.Plate);
+    public static void Prefix() => Guard.Run("CustomCosmetics", CustomCosmetics.Ensure);
 }
 
 [AlwaysOn]
@@ -724,10 +773,16 @@ internal static class CustomPlateVotePatch
 [HarmonyPatch(typeof(PlayerVoteArea), nameof(PlayerVoteArea.PreviewNameplate))]
 internal static class CustomPlatePreviewPatch
 {
-    public static void Postfix(PlayerVoteArea __instance, [HarmonyArgument(0)] string id)
+    public static bool Prefix(PlayerVoteArea __instance, [HarmonyArgument(0)] string id)
     {
         var item = CustomCosmetics.Find(id);
-        if (item != null && __instance.Background != null) __instance.Background.sprite = item.Sprite;
+        if (item == null) return true;
+        __instance.gameObject.SetActive(true);
+        __instance.Background.sprite = item.Sprite;
+        if (__instance.PlayerIcon != null) __instance.PlayerIcon.gameObject.SetActive(false);
+        __instance.NameText.text = DataManager.Player.Customization.Name;
+        if (ProgressionManager.Instance != null) __instance.LevelNumberText.text = ProgressionManager.Instance.CurrentVisualLevel;
+        return false;
     }
 }
 
@@ -866,39 +921,33 @@ internal static class CustomPlateDataPatch
 [HarmonyPatch(typeof(HatsTab), nameof(HatsTab.OnEnable))]
 internal static class CustomHatsTabListPatch
 {
-    public static void Prefix()
+    public static void Prefix() => Guard.Run("RestoreCosmetics", () =>
     {
-        Guard.Run("RestoreCosmetics", CustomCosmetics.Restore);
-        CustomCosmetics.Listing = true;
-    }
-
-    public static void Finalizer() => CustomCosmetics.Listing = false;
+        CustomCosmetics.Ensure();
+        CustomCosmetics.Restore();
+    });
 }
 
 [AlwaysOn]
 [HarmonyPatch(typeof(VisorsTab), nameof(VisorsTab.OnEnable))]
 internal static class CustomVisorsTabListPatch
 {
-    public static void Prefix()
+    public static void Prefix() => Guard.Run("RestoreCosmetics", () =>
     {
-        Guard.Run("RestoreCosmetics", CustomCosmetics.Restore);
-        CustomCosmetics.Listing = true;
-    }
-
-    public static void Finalizer() => CustomCosmetics.Listing = false;
+        CustomCosmetics.Ensure();
+        CustomCosmetics.Restore();
+    });
 }
 
 [AlwaysOn]
 [HarmonyPatch(typeof(NameplatesTab), nameof(NameplatesTab.OnEnable))]
 internal static class CustomNameplatesTabListPatch
 {
-    public static void Prefix()
+    public static void Prefix() => Guard.Run("RestoreCosmetics", () =>
     {
-        Guard.Run("RestoreCosmetics", CustomCosmetics.Restore);
-        CustomCosmetics.Listing = true;
-    }
-
-    public static void Finalizer() => CustomCosmetics.Listing = false;
+        CustomCosmetics.Ensure();
+        CustomCosmetics.Restore();
+    });
 }
 
 [AlwaysOn]
@@ -963,4 +1012,139 @@ internal static class CustomSavedPreviewPatch
 internal static class CustomSavedColorPreviewPatch
 {
     public static void Prefix() => Guard.Run("RestoreCosmetics", CustomCosmetics.Restore);
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(HatsTab), nameof(HatsTab.ClickEquip))]
+internal static class CustomHatEquipPatch
+{
+    public static void Postfix(HatsTab __instance) => Guard.Run("EquipHat", () =>
+    {
+        if (__instance.currentHat != null) CustomCosmetics.Equipped(CosmeticSlot.Hat, __instance.currentHat.ProductId);
+    });
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(VisorsTab), nameof(VisorsTab.ClickEquip))]
+internal static class CustomVisorEquipPatch
+{
+    public static void Postfix(VisorsTab __instance) => Guard.Run("EquipVisor", () =>
+        CustomCosmetics.Equipped(CosmeticSlot.Visor, __instance.visorId));
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(NameplatesTab), nameof(NameplatesTab.ClickEquip))]
+internal static class CustomPlateEquipPatch
+{
+    public static void Postfix(NameplatesTab __instance) => Guard.Run("EquipPlate", () =>
+        CustomCosmetics.Equipped(CosmeticSlot.Plate, __instance.plateId));
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetHat))]
+internal static class CustomPlayerHatPatch
+{
+    public static void Postfix(PlayerControl __instance) => CustomCosmetics.ApplyTo(__instance);
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetVisor))]
+internal static class CustomPlayerVisorPatch
+{
+    public static void Postfix(PlayerControl __instance) => CustomCosmetics.ApplyTo(__instance);
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RawSetOutfit))]
+internal static class CustomPlayerOutfitPatch
+{
+    public static void Postfix(PlayerControl __instance) => CustomCosmetics.ApplyTo(__instance);
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(InventoryManager), nameof(InventoryManager.CheckEquipped))]
+internal static class CustomInventoryCheckPatch
+{
+    public static void Prefix() => Guard.Run("CustomCosmetics", CustomCosmetics.Ensure);
+    public static void Postfix() => Guard.Run("RestoreCosmetics", CustomCosmetics.Restore);
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(HatParent), nameof(HatParent.SetHat), typeof(HatData), typeof(int))]
+internal static class CustomHatDataRenderPatch
+{
+    public static void Postfix(HatParent __instance, [HarmonyArgument(0)] HatData hat)
+    {
+        var item = CustomCosmetics.Find(hat);
+        if (item == null) return;
+        if (__instance.viewAsset != null && __instance.viewAsset.TryCast<CustomHatAsset>() != null) return;
+        __instance.UnloadAsset();
+        __instance.viewAsset = CustomCosmetics.HatAsset(item);
+        __instance.PopulateFromViewData();
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(VisorLayer), nameof(VisorLayer.SetIdleAnim))]
+internal static class CustomVisorIdlePatch
+{
+    public static bool Prefix(VisorLayer __instance, [HarmonyArgument(0)] int color)
+    {
+        if (CustomCosmetics.Find(__instance.visorData) == null) return true;
+        __instance.SetVisor(__instance.visorData, color);
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(HatParent), nameof(HatParent.SetIdleAnim))]
+internal static class CustomHatIdlePatch
+{
+    public static bool Prefix(HatParent __instance, [HarmonyArgument(0)] int color)
+    {
+        if (CustomCosmetics.Find(__instance.Hat) == null) return true;
+        __instance.SetHat(color);
+        var position = __instance.transform.localPosition;
+        __instance.transform.localPosition = new Vector3(position.x, position.y, 0f);
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(CosmeticsCache), nameof(CosmeticsCache.CoAddHat))]
+internal static class CustomHatCacheAddPatch
+{
+    public static bool Prefix(CosmeticsCache __instance, [HarmonyArgument(0)] string id, ref Il2CppEnumerator __result)
+    {
+        var item = CustomCosmetics.Find(id);
+        if (item is not { Slot: CosmeticSlot.Hat }) return true;
+        __result = CustomCosmetics.Done(() => __instance.hats[id] = CustomCosmetics.HatAsset(item));
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(CosmeticsCache), nameof(CosmeticsCache.CoAddVisor))]
+internal static class CustomVisorCacheAddPatch
+{
+    public static bool Prefix(CosmeticsCache __instance, [HarmonyArgument(0)] string id, ref Il2CppEnumerator __result)
+    {
+        var item = CustomCosmetics.Find(id);
+        if (item is not { Slot: CosmeticSlot.Visor }) return true;
+        __result = CustomCosmetics.Done(() => __instance.visors[id] = CustomCosmetics.VisorAsset(item));
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(CosmeticsCache), nameof(CosmeticsCache.CoAddNameplate))]
+internal static class CustomPlateCacheAddPatch
+{
+    public static bool Prefix(CosmeticsCache __instance, [HarmonyArgument(0)] string id, ref Il2CppEnumerator __result)
+    {
+        var item = CustomCosmetics.Find(id);
+        if (item is not { Slot: CosmeticSlot.Plate }) return true;
+        __result = CustomCosmetics.Done(() => __instance.nameplates[id] = CustomCosmetics.PlateAsset(item));
+        return false;
+    }
 }

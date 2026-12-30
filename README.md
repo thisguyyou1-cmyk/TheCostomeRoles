@@ -7,17 +7,12 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.4
-
-### New
-- A **HEX COLOR** button in the color menu lets you type or paste any hex color code for your crewmate.
+## What's new in 1.7.5
 
 ### Fixed
-- Color chips no longer stay highlighted after you move the mouse away.
-- The normal role settings still scroll after you open Modded Roles.
-- The host can now use the kill and vent keys with roles like the Sheriff and Serial Killer.
-- Role spawn chances now match the percentage you set.
-- The lobby join button on the home screen now shows the lobby code.
+- Fixed custom wardrobe items not showing up or staying equipped.
+- `/cmd roles` now says when a team has no roles turned on.
+- `/end` now waits until the intro has finished.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.5
+
+### Fixed
+- Fixed custom wardrobe items not showing up or staying equipped.
+- `/cmd roles` now says when a team has no roles turned on.
+- `/end` now waits until the intro has finished.
+
 ## 1.7.4
 
 ### New

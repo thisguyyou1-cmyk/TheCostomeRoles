@@ -107,8 +107,8 @@ internal static class Commands
             case "roles":
                 foreach (var team in new[] { RoleTeam.Crew, RoleTeam.Impostor, RoleTeam.Neutral })
                 {
-                    var names = RoleCatalog.All.Where(r => r.Team == team && r.Count > 0 && r.Chance > 0).Select(r => r.Name);
-                    Net.Whisper(sender, string.Join(", ", names), RoleCatalog.Paint(RoleCatalog.TeamColor(team), RoleCatalog.TeamName(team) + " roles"));
+                    var names = RoleCatalog.All.Where(r => r.Team == team && r.Count > 0 && r.Chance > 0).Select(r => r.Name).ToList();
+                    Net.Whisper(sender, names.Count > 0 ? string.Join(", ", names) : "None are turned on.", RoleCatalog.Paint(RoleCatalog.TeamColor(team), RoleCatalog.TeamName(team) + " roles"));
                 }
                 return;
             case "invite":
@@ -123,6 +123,7 @@ internal static class Commands
             case "end":
                 if (!sender.AmOwner) Reply(sender, "Only the host can end the game.");
                 else if (!Game.Active || Game.Ended) Reply(sender, "There is no game running.");
+                else if (!Game.Started) Reply(sender, "Wait for the intro to finish before ending the game.");
                 else Game.ForceEnd();
                 return;
             case "id":
