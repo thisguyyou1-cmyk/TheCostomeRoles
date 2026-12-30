@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.7
+
+### Fixed
+- Fixed a crash that could happen when equipping custom wardrobe items.
+- Custom wardrobe items now load their images more safely.
+- The Snitch no longer causes an error when a player's tasks are not ready yet.
+- Custom map door events now skip maps that have no doors.
+
 ## 1.7.6
 
 ### New

@@ -795,7 +795,7 @@ internal static class Game
             }
             if (RoleCatalog.ShowTasks.On || !Modes.IsClassic) RefreshTarget(player, false);
         });
-        if (state is not { Role: CustomRole.Snitch, Revealed: false } || !Net.Alive(player)) return;
+        if (state is not { Role: CustomRole.Snitch, Revealed: false } || !Net.Alive(player) || player.Data.Tasks == null) return;
         var left = 0;
         foreach (var task in player.Data.Tasks)
             if (!task.Complete) left++;
@@ -808,7 +808,7 @@ internal static class Game
     public static void UnlockFinished(PlayerControl player)
     {
         var state = State(player.PlayerId);
-        if (state == null || state.Revealed) return;
+        if (state == null || state.Revealed || player.Data == null || player.Data.Tasks == null) return;
         var (done, total) = Tasks(player);
         if (total <= 0) return;
         if (state.Role == CustomRole.Sprinter && done >= total) state.Revealed = true;

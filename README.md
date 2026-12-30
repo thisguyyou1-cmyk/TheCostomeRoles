@@ -7,19 +7,13 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.6
-
-### New
-- Seven custom maps: Blackout Station, Lockdown HQ, Frozen Outpost, Mirror Ship, Warp Airship, Toxic Jungle, and Phonk Arena.
-- A **Random custom** map choice picks a different custom map each game.
-- `/cmd map` shows the current map. The host can change it with `/map Name`.
+## What's new in 1.7.7
 
 ### Fixed
-- The host's custom kill button no longer targets players through walls.
-- Players can no longer kill while on a ladder or a moving platform.
-- Ending a game with `/end` no longer counts Survivors and Opportunists as winners.
-- The Bounty Hunter no longer keeps resetting when nobody else is alive.
-- `/mode` can no longer be changed while a game is starting.
+- Fixed a crash that could happen when equipping custom wardrobe items.
+- Custom wardrobe items now load their images more safely.
+- The Snitch no longer causes an error when a player's tasks are not ready yet.
+- Custom map door events now skip maps that have no doors.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->

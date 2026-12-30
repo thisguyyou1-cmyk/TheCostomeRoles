@@ -4,13 +4,10 @@ using AmongUs.Data.Player;
 using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
-using Il2CppInterop.Runtime.Attributes;
-using Il2CppInterop.Runtime.Injection;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Innersloth.Assets;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
-using Il2CppAction = Il2CppSystem.Action;
 using Il2CppEnumerator = Il2CppSystem.Collections.IEnumerator;
 using Object = UnityEngine.Object;
 
@@ -26,6 +23,9 @@ internal sealed class CustomCosmetic
     public CosmeticData Data = null!;
     public ScriptableObject View = null!;
     public Sprite Sprite = null!;
+    public Sprite? Climb;
+    public bool InFront = true;
+    public AssetReference Ref = null!;
 }
 
 internal static class CustomCosmetics
@@ -54,21 +54,14 @@ internal static class CustomCosmetics
     public static CustomCosmetic? Find(string? id) =>
         id != null && id.StartsWith(Prefix, StringComparison.Ordinal) && Items.TryGetValue(id, out var item) ? item : null;
 
-    public static CustomCosmetic? Find(CosmeticData? data) => data == null ? null : Find(data.ProductId);
+    public static CustomCosmetic? Find(CosmeticData? data) => data == null || Items.Count == 0 ? null : Find(data.ProductId);
 
     public static void Load(ConfigFile config)
     {
         Saved[0] = config.Bind("Internal", "CustomHat", "", "Selected custom hat.");
         Saved[1] = config.Bind("Internal", "CustomVisor", "", "Selected custom visor.");
         Saved[2] = config.Bind("Internal", "CustomNamePlate", "", "Selected custom nameplate.");
-        if (!registered)
-        {
-            ClassInjector.RegisterTypeInIl2Cpp<CustomHatAsset>();
-            ClassInjector.RegisterTypeInIl2Cpp<CustomVisorAsset>();
-            ClassInjector.RegisterTypeInIl2Cpp<CustomPlateAsset>();
-            ClassInjector.RegisterTypeInIl2Cpp<CustomPreviewAsset>();
-            registered = true;
-        }
+        registered = true;
         if (HatManager.InstanceExists) Install(HatManager.Instance);
     }
 
@@ -83,7 +76,31 @@ internal static class CustomCosmetics
         manager.allHats = WithCustom(manager.allHats, CosmeticSlot.Hat);
         manager.allVisors = WithCustom(manager.allVisors, CosmeticSlot.Visor);
         manager.allNamePlates = WithCustom(manager.allNamePlates, CosmeticSlot.Plate);
+        LinkFallbacks(manager);
         Restore();
+    }
+
+    /// <summary>Gives custom cosmetics a real game asset reference, so any game code that loads one directly stays safe.</summary>
+    private static void LinkFallbacks(HatManager manager)
+    {
+        var hat = manager.allHats.FirstOrDefault(h => h != null && h.ProductId == HatData.EmptyId);
+        var visor = manager.allVisors.FirstOrDefault(v => v != null && v.ProductId == VisorData.EmptyId);
+        var plate = manager.allNamePlates.FirstOrDefault(n => n != null && n.ProductId == NamePlateData.EmptyId);
+        foreach (var item in Order)
+        {
+            switch (item.Slot)
+            {
+                case CosmeticSlot.Hat when hat != null && hat.ViewDataRef != null:
+                    item.Ref.m_AssetGUID = hat.ViewDataRef.AssetGUID ?? "";
+                    break;
+                case CosmeticSlot.Visor when visor != null && visor.ViewDataRef != null:
+                    item.Ref.m_AssetGUID = visor.ViewDataRef.AssetGUID ?? "";
+                    break;
+                case CosmeticSlot.Plate when plate != null && plate.ViewDataRef != null:
+                    item.Ref.m_AssetGUID = plate.ViewDataRef.AssetGUID ?? "";
+                    break;
+            }
+        }
     }
 
     private static bool HasCustom(HatManager manager)
@@ -156,7 +173,8 @@ internal static class CustomCosmetics
         data.Free = true;
         data.NotInStore = true;
         data.PreviewCrewmateColor = false;
-        data.PreviewData = new AssetReference(item.View.Pointer);
+        data.PreviewData = new AssetReference("");
+        item.Ref = new AssetReference("");
         item.Data = data;
     }
 
@@ -175,19 +193,19 @@ internal static class CustomCosmetics
                 var view = Create<HatViewData>();
                 view.MainImage = sprite;
                 view.FloorImage = sprite;
-                var climb = LoadSprite(file + "_climb", false);
-                if (climb != null)
-                {
-                    view.ClimbImage = climb;
-                    view.LeftClimbImage = climb;
-                }
+                var climb = LoadSprite(file + "_climb", false) ?? sprite;
+                item.Climb = climb;
+                view.ClimbImage = climb;
+                view.LeftClimbImage = climb;
+                view.LeftFloorImage = sprite;
                 item.View = view;
                 var data = Create<HatData>();
                 Setup(data, item);
-                data.InFront = flags != "back";
+                item.InFront = flags != "back";
+                data.InFront = item.InFront;
                 data.NoBounce = flags == "back";
                 data.StoreName = name;
-                data.ViewDataRef = new AssetReference(view.Pointer);
+                data.ViewDataRef = item.Ref;
                 break;
             }
             case CosmeticSlot.Visor:
@@ -195,10 +213,11 @@ internal static class CustomCosmetics
                 var view = Create<VisorViewData>();
                 view.IdleFrame = sprite;
                 view.FloorFrame = sprite;
+                view.ClimbFrame = sprite;
                 item.View = view;
                 var data = Create<VisorData>();
                 Setup(data, item);
-                data.ViewDataRef = new AssetReference(view.Pointer);
+                data.ViewDataRef = item.Ref;
                 break;
             }
             default:
@@ -208,7 +227,7 @@ internal static class CustomCosmetics
                 item.View = view;
                 var data = Create<NamePlateData>();
                 Setup(data, item);
-                data.ViewDataRef = new AssetReference(view.Pointer);
+                data.ViewDataRef = item.Ref;
                 break;
             }
         }
@@ -296,6 +315,50 @@ internal static class CustomCosmetics
         ApplyTo(PlayerControl.LocalPlayer);
     }
 
+    /// <summary>Equips a custom cosmetic without handing its id to the game's own equip code.</summary>
+    public static void TryEquip(CosmeticSlot slot, string? id)
+    {
+        var item = Find(id);
+        var c = Customization;
+        if (item == null || item.Slot != slot || c == null) return;
+        Choose(slot, item.Id);
+        var empty = Empty(slot);
+        switch (slot)
+        {
+            case CosmeticSlot.Hat: c.Hat = empty; break;
+            case CosmeticSlot.Visor: c.Visor = empty; break;
+            default: c.NamePlate = empty; break;
+        }
+        Choose(slot, item.Id);
+        Write(c, slot, item.Id);
+
+        var local = PlayerControl.LocalPlayer;
+        if (local != null && local.Data != null)
+        {
+            switch (slot)
+            {
+                case CosmeticSlot.Hat: local.RpcSetHat(empty); break;
+                case CosmeticSlot.Visor: local.RpcSetVisor(empty); break;
+                default: local.RpcSetNamePlate(empty); break;
+            }
+            if (slot == CosmeticSlot.Visor && HatManager.InstanceExists)
+            {
+                var hat = HatManager.Instance.GetHatById(local.Data.DefaultOutfit.HatId);
+                if (hat != null && hat.BlocksVisors)
+                {
+                    c.Hat = HatData.EmptyId;
+                    local.RpcSetHat(HatData.EmptyId);
+                }
+            }
+            ApplyTo(local);
+        }
+        else if (slot == CosmeticSlot.Visor && HatManager.InstanceExists)
+        {
+            var hat = HatManager.Instance.GetHatById(c.hat);
+            if (hat != null && hat.BlocksVisors) c.Hat = HatData.EmptyId;
+        }
+    }
+
     public static void ApplyTo(PlayerControl? player)
     {
         if (!Ready || player == null || player.Data == null || player.cosmetics == null) return;
@@ -307,11 +370,11 @@ internal static class CustomCosmetics
 
         var hat = Find(Shown(CosmeticSlot.Hat, outfit.HatId));
         if (hat != null && layer.hat != null && (layer.hat.Hat == null || layer.hat.Hat.Pointer != hat.Data.Pointer))
-            layer.hat.SetHat(hat.Data.Cast<HatData>(), outfit.ColorId);
+            RenderHat(layer.hat, hat, outfit.ColorId);
 
         var visor = Find(Shown(CosmeticSlot.Visor, outfit.VisorId));
         if (visor != null && layer.visor != null && (layer.visor.visorData == null || layer.visor.visorData.Pointer != visor.Data.Pointer))
-            layer.visor.SetVisor(visor.Data.Cast<VisorData>(), outfit.ColorId);
+            RenderVisor(layer.visor, visor, outfit.ColorId);
     }
 
     public static string Network(CosmeticSlot slot, string id) => Find(id) != null ? Empty(slot) : id;
@@ -353,108 +416,108 @@ internal static class CustomCosmetics
         if (item != null) background.sprite = item.Sprite;
     }
 
-    public static AddressableAsset<HatViewData> HatAsset(CustomCosmetic item) => CustomHatAsset.For(item);
-    public static AddressableAsset<VisorViewData> VisorAsset(CustomCosmetic item) => CustomVisorAsset.For(item);
-    public static AddressableAsset<NamePlateViewData> PlateAsset(CustomCosmetic item) => CustomPlateAsset.For(item);
+    /// <summary>Builds one of the game's own asset holders that already contains the custom cosmetic.</summary>
+    public static AddressableAsset<T> Asset<T>(CustomCosmetic item) where T : Object
+    {
+        var asset = new AddressableAsset<T>(new AssetReference(item.Ref.AssetGUID ?? ""));
+        var op = Addressables.ResourceManager.CreateCompletedOperation<T>(item.View.Cast<T>(), "");
+        asset.handle = op;
+        return asset;
+    }
+
+    public static AddressableAsset<HatViewData> HatAsset(CustomCosmetic item) => Asset<HatViewData>(item);
+    public static AddressableAsset<VisorViewData> VisorAsset(CustomCosmetic item) => Asset<VisorViewData>(item);
+    public static AddressableAsset<NamePlateViewData> PlateAsset(CustomCosmetic item) => Asset<NamePlateViewData>(item);
+
+    public static bool Holds<T>(AddressableAsset<T>? asset, CustomCosmetic item) where T : Object
+    {
+        if (asset == null) return false;
+        var handle = asset.handle;
+        if (handle == null || !handle.IsValid() || !handle.IsDone) return false;
+        var result = handle.Result;
+        return result != null && result.Pointer == item.View.Pointer;
+    }
+
+    public static void RenderHat(HatParent parent, CustomCosmetic item, int color)
+    {
+        var hat = item.Data.Cast<HatData>();
+        if (parent.Hat == null || parent.Hat.Pointer != hat.Pointer)
+        {
+            parent.BackLayer.sprite = null;
+            parent.FrontLayer.sprite = null;
+        }
+        parent.Hat = hat;
+        parent.UnloadAsset();
+        parent.viewAsset = HatAsset(item);
+        parent.SetMaterialColor(color);
+        DrawHat(parent, item);
+    }
+
+    public static void DrawHat(HatParent parent, CustomCosmetic item)
+    {
+        parent.UpdateMaterial();
+        var sync = parent.SpriteSyncNode != null ? parent.SpriteSyncNode : parent.GetComponent<PowerTools.SpriteAnimNodeSync>();
+        if (sync != null) sync.NodeId = item.InFront ? 0 : 1;
+        if (item.InFront)
+        {
+            parent.BackLayer.enabled = false;
+            parent.FrontLayer.enabled = true;
+            parent.FrontLayer.sprite = item.Sprite;
+        }
+        else
+        {
+            parent.BackLayer.enabled = true;
+            parent.FrontLayer.enabled = false;
+            parent.FrontLayer.sprite = null;
+            parent.BackLayer.sprite = item.Sprite;
+        }
+        if (parent.options.Initialized && parent.HideHat())
+        {
+            parent.FrontLayer.enabled = false;
+            parent.BackLayer.enabled = false;
+        }
+    }
+
+    public static void RenderVisor(VisorLayer layer, CustomCosmetic item, int color)
+    {
+        layer.visorData = item.Data.Cast<VisorData>();
+        layer.UnloadAsset();
+        layer.viewAsset = VisorAsset(item);
+        layer.SetMaterialColor(color);
+        DrawVisor(layer, item);
+    }
+
+    public static void DrawVisor(VisorLayer layer, CustomCosmetic item)
+    {
+        layer.UpdateMaterial();
+        var position = layer.transform.localPosition;
+        layer.transform.localPosition = new Vector3(position.x, position.y, layer.DesiredLocalZPosition);
+        layer.Image.sprite = item.Sprite;
+    }
+
+    public static void DrawPlates(NameplatesTab tab)
+    {
+        if (tab.ColorChips == null) return;
+        foreach (var chip in tab.ColorChips)
+        {
+            if (chip == null) continue;
+            var item = Find(chip.ProductId);
+            if (item == null) continue;
+            var plate = chip.TryCast<NameplateChip>();
+            if (plate != null && plate.image != null && (plate.image.sprite == null || plate.image.sprite.Pointer != item.Sprite.Pointer))
+                plate.image.sprite = item.Sprite;
+        }
+    }
 
     public static Il2CppEnumerator Done(Action action)
     {
         IEnumerator Run()
         {
-            action();
+            Guard.Run("CosmeticLoad", action);
             yield break;
         }
         return Run().WrapToIl2Cpp();
     }
-}
-
-public sealed class CustomHatAsset : AddressableAsset<HatViewData>
-{
-    private HatViewData view = null!;
-    public CustomHatAsset(IntPtr ptr) : base(ptr) { }
-    public CustomHatAsset() : base(ClassInjector.DerivedConstructorPointer<CustomHatAsset>()) => ClassInjector.DerivedConstructorBody(this);
-
-    [HideFromIl2Cpp]
-    internal static AddressableAsset<HatViewData> For(CustomCosmetic item) =>
-        new CustomHatAsset { view = item.View.Cast<HatViewData>() }.Cast<AddressableAsset<HatViewData>>();
-
-    public override HatViewData GetAsset() => view;
-    public override void LoadAsync(Il2CppAction? onSuccessCb = null, Il2CppAction? onErrorcb = null, Il2CppAction? onFinishedcb = null)
-    {
-        onSuccessCb?.Invoke();
-        onFinishedcb?.Invoke();
-    }
-    public override void Unload() { }
-    public override void Destroy() { }
-    public override AssetLoadState GetState() => AssetLoadState.Success;
-}
-
-public sealed class CustomVisorAsset : AddressableAsset<VisorViewData>
-{
-    private VisorViewData view = null!;
-    public CustomVisorAsset(IntPtr ptr) : base(ptr) { }
-    public CustomVisorAsset() : base(ClassInjector.DerivedConstructorPointer<CustomVisorAsset>()) => ClassInjector.DerivedConstructorBody(this);
-
-    [HideFromIl2Cpp]
-    internal static AddressableAsset<VisorViewData> For(CustomCosmetic item) =>
-        new CustomVisorAsset { view = item.View.Cast<VisorViewData>() }.Cast<AddressableAsset<VisorViewData>>();
-
-    public override VisorViewData GetAsset() => view;
-    public override void LoadAsync(Il2CppAction? onSuccessCb = null, Il2CppAction? onErrorcb = null, Il2CppAction? onFinishedcb = null)
-    {
-        onSuccessCb?.Invoke();
-        onFinishedcb?.Invoke();
-    }
-    public override void Unload() { }
-    public override void Destroy() { }
-    public override AssetLoadState GetState() => AssetLoadState.Success;
-}
-
-public sealed class CustomPlateAsset : AddressableAsset<NamePlateViewData>
-{
-    private NamePlateViewData view = null!;
-    public CustomPlateAsset(IntPtr ptr) : base(ptr) { }
-    public CustomPlateAsset() : base(ClassInjector.DerivedConstructorPointer<CustomPlateAsset>()) => ClassInjector.DerivedConstructorBody(this);
-
-    [HideFromIl2Cpp]
-    internal static AddressableAsset<NamePlateViewData> For(CustomCosmetic item) =>
-        new CustomPlateAsset { view = item.View.Cast<NamePlateViewData>() }.Cast<AddressableAsset<NamePlateViewData>>();
-
-    public override NamePlateViewData GetAsset() => view;
-    public override void LoadAsync(Il2CppAction? onSuccessCb = null, Il2CppAction? onErrorcb = null, Il2CppAction? onFinishedcb = null)
-    {
-        onSuccessCb?.Invoke();
-        onFinishedcb?.Invoke();
-    }
-    public override void Unload() { }
-    public override void Destroy() { }
-    public override AssetLoadState GetState() => AssetLoadState.Success;
-}
-
-public sealed class CustomPreviewAsset : AddressableAsset<PreviewViewData>
-{
-    private PreviewViewData view = null!;
-    public CustomPreviewAsset(IntPtr ptr) : base(ptr) { }
-    public CustomPreviewAsset() : base(ClassInjector.DerivedConstructorPointer<CustomPreviewAsset>()) => ClassInjector.DerivedConstructorBody(this);
-
-    [HideFromIl2Cpp]
-    internal static AddressableAsset For(CustomCosmetic item)
-    {
-        var data = ScriptableObject.CreateInstance<PreviewViewData>();
-        data.hideFlags |= HideFlags.HideAndDontSave | HideFlags.DontUnloadUnusedAsset;
-        data.PreviewSprite = item.Sprite;
-        return new CustomPreviewAsset { view = data }.Cast<AddressableAsset>();
-    }
-
-    public override PreviewViewData GetAsset() => view;
-    public override void LoadAsync(Il2CppAction? onSuccessCb = null, Il2CppAction? onErrorcb = null, Il2CppAction? onFinishedcb = null)
-    {
-        onSuccessCb?.Invoke();
-        onFinishedcb?.Invoke();
-    }
-    public override void Unload() { }
-    public override void Destroy() { }
-    public override AssetLoadState GetState() => AssetLoadState.Success;
 }
 
 // Lookup and wardrobe lists
@@ -550,7 +613,16 @@ internal static class CustomCosmeticLoadPreviewPatch
     {
         var item = CustomCosmetics.Find(__instance);
         if (item == null) return true;
-        onLoaded?.Invoke(item.Sprite, CustomPreviewAsset.For(item));
+        Guard.Run("CosmeticPreview", () =>
+        {
+            AddressableAsset asset = item.Slot switch
+            {
+                CosmeticSlot.Hat => CustomCosmetics.HatAsset(item),
+                CosmeticSlot.Visor => CustomCosmetics.VisorAsset(item),
+                _ => CustomCosmetics.PlateAsset(item),
+            };
+            onLoaded?.Invoke(item.Sprite, asset);
+        });
         return false;
     }
 }
@@ -647,7 +719,7 @@ internal static class CustomHatByIdPatch
         if (CustomCosmetics.IsLocal(__instance)) id = CustomCosmetics.Shown(CosmeticSlot.Hat, id);
         var item = CustomCosmetics.Find(id);
         if (item is not { Slot: CosmeticSlot.Hat }) return true;
-        __instance.SetHat(item.Data.Cast<HatData>(), color);
+        Guard.Run("RenderHat", () => CustomCosmetics.RenderHat(__instance, item, color));
         return false;
     }
 }
@@ -659,11 +731,63 @@ internal static class CustomHatRenderPatch
     public static bool Prefix(HatParent __instance, [HarmonyArgument(0)] int color)
     {
         var item = CustomCosmetics.Find(__instance.Hat);
-        if (item == null) return true;
-        __instance.SetMaterialColor(color);
-        __instance.UnloadAsset();
-        __instance.viewAsset = CustomCosmetics.HatAsset(item);
-        __instance.PopulateFromViewData();
+        if (item is not { Slot: CosmeticSlot.Hat }) return true;
+        Guard.Run("RenderHat", () => CustomCosmetics.RenderHat(__instance, item, color));
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(HatParent), nameof(HatParent.PopulateFromViewData))]
+internal static class CustomHatDrawPatch
+{
+    public static bool Prefix(HatParent __instance)
+    {
+        var item = CustomCosmetics.Find(__instance.Hat);
+        if (item is not { Slot: CosmeticSlot.Hat }) return true;
+        Guard.Run("DrawHat", () =>
+        {
+            if (!CustomCosmetics.Holds(__instance.viewAsset, item))
+            {
+                __instance.UnloadAsset();
+                __instance.viewAsset = CustomCosmetics.HatAsset(item);
+            }
+            CustomCosmetics.DrawHat(__instance, item);
+        });
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(HatParent), nameof(HatParent.SetFloorAnim))]
+internal static class CustomHatFloorPatch
+{
+    public static bool Prefix(HatParent __instance)
+    {
+        var item = CustomCosmetics.Find(__instance.Hat);
+        if (item is not { Slot: CosmeticSlot.Hat }) return true;
+        __instance.BackLayer.enabled = false;
+        __instance.FrontLayer.enabled = true;
+        __instance.FrontLayer.flipX = false;
+        __instance.FrontLayer.sprite = item.Sprite;
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(HatParent), nameof(HatParent.SetClimbAnim))]
+internal static class CustomHatClimbPatch
+{
+    public static bool Prefix(HatParent __instance)
+    {
+        var item = CustomCosmetics.Find(__instance.Hat);
+        if (item is not { Slot: CosmeticSlot.Hat }) return true;
+        if (!__instance.options.ShowForClimb) return false;
+        var position = __instance.transform.localPosition;
+        __instance.transform.localPosition = new Vector3(position.x, position.y, -0.02f);
+        __instance.BackLayer.enabled = false;
+        __instance.FrontLayer.enabled = true;
+        __instance.FrontLayer.sprite = item.Climb ?? item.Sprite;
         return false;
     }
 }
@@ -685,7 +809,7 @@ internal static class CustomVisorByIdPatch
         if (CustomCosmetics.IsLocal(__instance)) id = CustomCosmetics.Shown(CosmeticSlot.Visor, id);
         var item = CustomCosmetics.Find(id);
         if (item is not { Slot: CosmeticSlot.Visor }) return true;
-        __instance.SetVisor(item.Data.Cast<VisorData>(), color);
+        Guard.Run("RenderVisor", () => CustomCosmetics.RenderVisor(__instance, item, color));
         return false;
     }
 }
@@ -697,13 +821,69 @@ internal static class CustomVisorRenderPatch
     public static bool Prefix(VisorLayer __instance, [HarmonyArgument(0)] VisorData data, [HarmonyArgument(1)] int color)
     {
         var item = CustomCosmetics.Find(data);
-        if (item == null) return true;
-        if (__instance.visorData == null || __instance.visorData.Pointer != data.Pointer) __instance.Image.sprite = null;
-        __instance.visorData = data;
-        __instance.SetMaterialColor(color);
-        __instance.UnloadAsset();
-        __instance.viewAsset = CustomCosmetics.VisorAsset(item);
-        __instance.PopulateFromViewData();
+        if (item is not { Slot: CosmeticSlot.Visor }) return true;
+        Guard.Run("RenderVisor", () => CustomCosmetics.RenderVisor(__instance, item, color));
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(VisorLayer), nameof(VisorLayer.PopulateFromViewData))]
+internal static class CustomVisorDrawPatch
+{
+    public static bool Prefix(VisorLayer __instance)
+    {
+        var item = CustomCosmetics.Find(__instance.visorData);
+        if (item is not { Slot: CosmeticSlot.Visor }) return true;
+        Guard.Run("DrawVisor", () =>
+        {
+            if (!CustomCosmetics.Holds(__instance.viewAsset, item))
+            {
+                __instance.UnloadAsset();
+                __instance.viewAsset = CustomCosmetics.VisorAsset(item);
+            }
+            CustomCosmetics.DrawVisor(__instance, item);
+        });
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(VisorLayer), nameof(VisorLayer.SetFlipX))]
+internal static class CustomVisorFlipPatch
+{
+    public static bool Prefix(VisorLayer __instance, [HarmonyArgument(0)] bool flipX)
+    {
+        var item = CustomCosmetics.Find(__instance.visorData);
+        if (item is not { Slot: CosmeticSlot.Visor }) return true;
+        __instance.Image.flipX = flipX;
+        __instance.Image.sprite = item.Sprite;
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(VisorLayer), nameof(VisorLayer.SetFloorAnim))]
+internal static class CustomVisorFloorPatch
+{
+    public static bool Prefix(VisorLayer __instance)
+    {
+        var item = CustomCosmetics.Find(__instance.visorData);
+        if (item is not { Slot: CosmeticSlot.Visor }) return true;
+        __instance.Image.sprite = item.Sprite;
+        return false;
+    }
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(VisorLayer), nameof(VisorLayer.SetClimbAnim))]
+internal static class CustomVisorClimbPatch
+{
+    public static bool Prefix(VisorLayer __instance)
+    {
+        var item = CustomCosmetics.Find(__instance.visorData);
+        if (item is not { Slot: CosmeticSlot.Visor }) return true;
+        __instance.Image.sprite = item.Sprite;
         return false;
     }
 }
@@ -777,11 +957,14 @@ internal static class CustomPlatePreviewPatch
     {
         var item = CustomCosmetics.Find(id);
         if (item == null) return true;
-        __instance.gameObject.SetActive(true);
-        __instance.Background.sprite = item.Sprite;
-        if (__instance.PlayerIcon != null) __instance.PlayerIcon.gameObject.SetActive(false);
-        __instance.NameText.text = DataManager.Player.Customization.Name;
-        if (ProgressionManager.Instance != null) __instance.LevelNumberText.text = ProgressionManager.Instance.CurrentVisualLevel;
+        Guard.Run("PlatePreview", () =>
+        {
+            __instance.gameObject.SetActive(true);
+            __instance.Background.sprite = item.Sprite;
+            if (__instance.PlayerIcon != null) __instance.PlayerIcon.gameObject.SetActive(false);
+            __instance.NameText.text = DataManager.Player.Customization.Name;
+            if (ProgressionManager.Instance != null) __instance.LevelNumberText.text = ProgressionManager.Instance.CurrentVisualLevel;
+        });
         return false;
     }
 }
@@ -790,16 +973,17 @@ internal static class CustomPlatePreviewPatch
 [HarmonyPatch(typeof(NameplatesTab), nameof(NameplatesTab.OnEnable))]
 internal static class CustomPlateTabPatch
 {
-    public static void Postfix(NameplatesTab __instance) => Guard.Run("PlateTab", () =>
+    public static void Postfix(NameplatesTab __instance) => Guard.Run("PlateTab", () => CustomCosmetics.DrawPlates(__instance));
+}
+
+[AlwaysOn]
+[HarmonyPatch(typeof(NameplatesTab), nameof(NameplatesTab.Update))]
+internal static class CustomPlateTabUpdatePatch
+{
+    public static void Postfix(NameplatesTab __instance)
     {
-        foreach (var chip in __instance.ColorChips)
-        {
-            var item = CustomCosmetics.Find(chip.ProductId);
-            if (item == null) continue;
-            var plate = chip.TryCast<NameplateChip>();
-            if (plate != null && plate.image != null) plate.image.sprite = item.Sprite;
-        }
-    });
+        if (CustomCosmetics.Ready) Guard.Run("PlateTab", () => CustomCosmetics.DrawPlates(__instance));
+    }
 }
 
 [AlwaysOn]
@@ -808,11 +992,15 @@ internal static class CustomOutfitPreviewPatch
 {
     public static void Postfix(PoolablePlayer __instance, [HarmonyArgument(0)] NetworkedPlayerInfo.PlayerOutfit outfit)
     {
-        if (!CustomCosmetics.IsLocal(outfit) || __instance.cosmetics == null) return;
-        var hat = CustomCosmetics.Find(CustomCosmetics.Shown(CosmeticSlot.Hat, outfit.HatId));
-        if (hat != null) __instance.cosmetics.SetHat(hat.Data.Cast<HatData>(), outfit.ColorId);
-        var visor = CustomCosmetics.Find(CustomCosmetics.Shown(CosmeticSlot.Visor, outfit.VisorId));
-        if (visor != null) __instance.cosmetics.SetVisor(visor.Data.Cast<VisorData>(), outfit.ColorId);
+        if (!CustomCosmetics.Ready || !CustomCosmetics.IsLocal(outfit) || __instance.cosmetics == null) return;
+        Guard.Run("PreviewCosmetic", () =>
+        {
+            var layer = __instance.cosmetics;
+            var hat = CustomCosmetics.Find(CustomCosmetics.Shown(CosmeticSlot.Hat, outfit.HatId));
+            if (hat != null && layer.hat != null) CustomCosmetics.RenderHat(layer.hat, hat, outfit.ColorId);
+            var visor = CustomCosmetics.Find(CustomCosmetics.Shown(CosmeticSlot.Visor, outfit.VisorId));
+            if (visor != null && layer.visor != null) CustomCosmetics.RenderVisor(layer.visor, visor, outfit.ColorId);
+        });
     }
 }
 
@@ -823,7 +1011,7 @@ internal static class CustomOutfitPreviewPatch
 internal static class CustomHatSavePatch
 {
     public static void Prefix([HarmonyArgument(0)] string id) =>
-        CustomCosmetics.Choose(CosmeticSlot.Hat, CustomCosmetics.Find(id) != null ? id : "");
+        Guard.Run("ChooseCosmetic", () => CustomCosmetics.Choose(CosmeticSlot.Hat, CustomCosmetics.Find(id) != null ? id : ""));
 }
 
 [AlwaysOn]
@@ -831,7 +1019,7 @@ internal static class CustomHatSavePatch
 internal static class CustomVisorSavePatch
 {
     public static void Prefix([HarmonyArgument(0)] string id) =>
-        CustomCosmetics.Choose(CosmeticSlot.Visor, CustomCosmetics.Find(id) != null ? id : "");
+        Guard.Run("ChooseCosmetic", () => CustomCosmetics.Choose(CosmeticSlot.Visor, CustomCosmetics.Find(id) != null ? id : ""));
 }
 
 [AlwaysOn]
@@ -839,7 +1027,7 @@ internal static class CustomVisorSavePatch
 internal static class CustomPlateSavePatch
 {
     public static void Prefix([HarmonyArgument(0)] string id) =>
-        CustomCosmetics.Choose(CosmeticSlot.Plate, CustomCosmetics.Find(id) != null ? id : "");
+        Guard.Run("ChooseCosmetic", () => CustomCosmetics.Choose(CosmeticSlot.Plate, CustomCosmetics.Find(id) != null ? id : ""));
 }
 
 [AlwaysOn]
@@ -850,13 +1038,17 @@ internal static class CustomCosmeticFileSavePatch
 
     public static void Prefix(AbstractUserSaveData __instance)
     {
-        hidden = __instance.TryCast<PlayerData>() != null;
-        if (hidden) CustomCosmetics.Hide();
+        hidden = false;
+        Guard.Run("HideCosmetics", () =>
+        {
+            hidden = CustomCosmetics.Ready && __instance.TryCast<PlayerData>() != null;
+            if (hidden) CustomCosmetics.Hide();
+        });
     }
 
     public static void Finalizer()
     {
-        if (hidden) CustomCosmetics.Restore();
+        if (hidden) Guard.Run("RestoreCosmetics", CustomCosmetics.Restore);
         hidden = false;
     }
 }
@@ -959,7 +1151,8 @@ internal static class CustomHatHoverPatch
         var local = PlayerControl.LocalPlayer;
         if (hat == null || hat.BlocksVisors || local == null || local.Data == null) return;
         var visor = CustomCosmetics.Find(CustomCosmetics.Shown(CosmeticSlot.Visor, local.Data.DefaultOutfit.VisorId));
-        if (visor != null) __instance.PlayerPreview.SetVisor(visor.Data.Cast<VisorData>(), __instance.GetDisplayColor());
+        if (visor != null && __instance.PlayerPreview != null && __instance.PlayerPreview.cosmetics != null && __instance.PlayerPreview.cosmetics.visor != null)
+            Guard.Run("HoverVisor", () => CustomCosmetics.RenderVisor(__instance.PlayerPreview.cosmetics.visor, visor, __instance.GetDisplayColor()));
     }
 }
 
@@ -972,7 +1165,8 @@ internal static class CustomVisorHoverPatch
         var local = PlayerControl.LocalPlayer;
         if (local == null || local.Data == null) return;
         var hat = CustomCosmetics.Find(CustomCosmetics.Shown(CosmeticSlot.Hat, local.Data.DefaultOutfit.HatId));
-        if (hat != null) __instance.PlayerPreview.SetHat(hat.Data.Cast<HatData>(), __instance.GetDisplayColor());
+        if (hat != null && __instance.PlayerPreview != null && __instance.PlayerPreview.cosmetics != null && __instance.PlayerPreview.cosmetics.hat != null)
+            Guard.Run("HoverHat", () => CustomCosmetics.RenderHat(__instance.PlayerPreview.cosmetics.hat, hat, __instance.GetDisplayColor()));
     }
 }
 
@@ -1018,47 +1212,84 @@ internal static class CustomSavedColorPreviewPatch
 [HarmonyPatch(typeof(HatsTab), nameof(HatsTab.ClickEquip))]
 internal static class CustomHatEquipPatch
 {
-    public static void Postfix(HatsTab __instance) => Guard.Run("EquipHat", () =>
+    public static bool Prefix(HatsTab __instance, out bool __state)
     {
-        if (__instance.currentHat != null) CustomCosmetics.Equipped(CosmeticSlot.Hat, __instance.currentHat.ProductId);
-    });
+        __state = false;
+        var id = __instance.currentHat != null ? __instance.currentHat.ProductId : null;
+        if (CustomCosmetics.Find(id) is not { Slot: CosmeticSlot.Hat }) return true;
+        __state = true;
+        Guard.Run("EquipHat", () => CustomCosmetics.TryEquip(CosmeticSlot.Hat, id));
+        return !__state;
+    }
+
+    public static void Postfix(HatsTab __instance, bool __state)
+    {
+        if (__state) return;
+        Guard.Run("EquipHat", () => CustomCosmetics.Equipped(CosmeticSlot.Hat, __instance.currentHat != null ? __instance.currentHat.ProductId : null));
+    }
 }
 
 [AlwaysOn]
 [HarmonyPatch(typeof(VisorsTab), nameof(VisorsTab.ClickEquip))]
 internal static class CustomVisorEquipPatch
 {
-    public static void Postfix(VisorsTab __instance) => Guard.Run("EquipVisor", () =>
-        CustomCosmetics.Equipped(CosmeticSlot.Visor, __instance.visorId));
+    public static bool Prefix(VisorsTab __instance, out bool __state)
+    {
+        __state = false;
+        var id = __instance.visorId;
+        if (CustomCosmetics.Find(id) is not { Slot: CosmeticSlot.Visor }) return true;
+        __state = true;
+        Guard.Run("EquipVisor", () => CustomCosmetics.TryEquip(CosmeticSlot.Visor, id));
+        return !__state;
+    }
+
+    public static void Postfix(VisorsTab __instance, bool __state)
+    {
+        if (__state) return;
+        Guard.Run("EquipVisor", () => CustomCosmetics.Equipped(CosmeticSlot.Visor, __instance.visorId));
+    }
 }
 
 [AlwaysOn]
 [HarmonyPatch(typeof(NameplatesTab), nameof(NameplatesTab.ClickEquip))]
 internal static class CustomPlateEquipPatch
 {
-    public static void Postfix(NameplatesTab __instance) => Guard.Run("EquipPlate", () =>
-        CustomCosmetics.Equipped(CosmeticSlot.Plate, __instance.plateId));
+    public static bool Prefix(NameplatesTab __instance, out bool __state)
+    {
+        __state = false;
+        var id = __instance.plateId;
+        if (CustomCosmetics.Find(id) is not { Slot: CosmeticSlot.Plate }) return true;
+        __state = true;
+        Guard.Run("EquipPlate", () => CustomCosmetics.TryEquip(CosmeticSlot.Plate, id));
+        return !__state;
+    }
+
+    public static void Postfix(NameplatesTab __instance, bool __state)
+    {
+        if (__state) return;
+        Guard.Run("EquipPlate", () => CustomCosmetics.Equipped(CosmeticSlot.Plate, __instance.plateId));
+    }
 }
 
 [AlwaysOn]
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetHat))]
 internal static class CustomPlayerHatPatch
 {
-    public static void Postfix(PlayerControl __instance) => CustomCosmetics.ApplyTo(__instance);
+    public static void Postfix(PlayerControl __instance) => Guard.Run("ApplyCosmetic", () => CustomCosmetics.ApplyTo(__instance));
 }
 
 [AlwaysOn]
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetVisor))]
 internal static class CustomPlayerVisorPatch
 {
-    public static void Postfix(PlayerControl __instance) => CustomCosmetics.ApplyTo(__instance);
+    public static void Postfix(PlayerControl __instance) => Guard.Run("ApplyCosmetic", () => CustomCosmetics.ApplyTo(__instance));
 }
 
 [AlwaysOn]
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RawSetOutfit))]
 internal static class CustomPlayerOutfitPatch
 {
-    public static void Postfix(PlayerControl __instance) => CustomCosmetics.ApplyTo(__instance);
+    public static void Postfix(PlayerControl __instance) => Guard.Run("ApplyCosmetic", () => CustomCosmetics.ApplyTo(__instance));
 }
 
 [AlwaysOn]
@@ -1073,14 +1304,12 @@ internal static class CustomInventoryCheckPatch
 [HarmonyPatch(typeof(HatParent), nameof(HatParent.SetHat), typeof(HatData), typeof(int))]
 internal static class CustomHatDataRenderPatch
 {
-    public static void Postfix(HatParent __instance, [HarmonyArgument(0)] HatData hat)
+    public static bool Prefix(HatParent __instance, [HarmonyArgument(0)] HatData hat, [HarmonyArgument(1)] int color)
     {
         var item = CustomCosmetics.Find(hat);
-        if (item == null) return;
-        if (__instance.viewAsset != null && __instance.viewAsset.TryCast<CustomHatAsset>() != null) return;
-        __instance.UnloadAsset();
-        __instance.viewAsset = CustomCosmetics.HatAsset(item);
-        __instance.PopulateFromViewData();
+        if (item is not { Slot: CosmeticSlot.Hat }) return true;
+        Guard.Run("RenderHat", () => CustomCosmetics.RenderHat(__instance, item, color));
+        return false;
     }
 }
 
@@ -1090,8 +1319,9 @@ internal static class CustomVisorIdlePatch
 {
     public static bool Prefix(VisorLayer __instance, [HarmonyArgument(0)] int color)
     {
-        if (CustomCosmetics.Find(__instance.visorData) == null) return true;
-        __instance.SetVisor(__instance.visorData, color);
+        var item = CustomCosmetics.Find(__instance.visorData);
+        if (item is not { Slot: CosmeticSlot.Visor }) return true;
+        Guard.Run("RenderVisor", () => CustomCosmetics.RenderVisor(__instance, item, color));
         return false;
     }
 }
@@ -1102,10 +1332,14 @@ internal static class CustomHatIdlePatch
 {
     public static bool Prefix(HatParent __instance, [HarmonyArgument(0)] int color)
     {
-        if (CustomCosmetics.Find(__instance.Hat) == null) return true;
-        __instance.SetHat(color);
-        var position = __instance.transform.localPosition;
-        __instance.transform.localPosition = new Vector3(position.x, position.y, 0f);
+        var item = CustomCosmetics.Find(__instance.Hat);
+        if (item is not { Slot: CosmeticSlot.Hat }) return true;
+        Guard.Run("RenderHat", () =>
+        {
+            CustomCosmetics.RenderHat(__instance, item, color);
+            var position = __instance.transform.localPosition;
+            __instance.transform.localPosition = new Vector3(position.x, position.y, 0f);
+        });
         return false;
     }
 }

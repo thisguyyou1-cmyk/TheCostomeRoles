@@ -186,7 +186,7 @@ internal static class CustomMaps
                 Announce("Lockdown! Comms are down!");
                 break;
             case MapEvent.Lockdown:
-                if (ship.AllDoors == null || ship.AllDoors.Length == 0) return;
+                if (ship.AllDoors == null || ship.AllDoors.Length == 0 || !ship.Systems.ContainsKey(SystemTypes.Doors)) return;
                 var rooms = ship.AllDoors.Where(d => d != null).Select(d => d.Room).Distinct().ToList();
                 if (rooms.Count == 0) return;
                 Triggering = true;
