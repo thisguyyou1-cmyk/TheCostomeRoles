@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.10
+
+### Fixed
+- Starting a game no longer stops on the loading screen if the chosen map fails to load.
+- A button icon error no longer interrupts the round.
+
 ## 1.7.9
 
 ### New

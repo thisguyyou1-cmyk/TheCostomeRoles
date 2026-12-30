@@ -7,15 +7,11 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.9
-
-### New
-- Role buttons now use sticker-style icons. The Sheriff uses a police skull, the Vigilante uses a cowboy skull, and the Arsonist uses a gas can.
+## What's new in 1.7.10
 
 ### Fixed
-- Custom maps now load the map you picked, including its speed, vision, and events.
-- The lobby map picture now shows the custom map you selected.
-- Random, Rotation, and Dleks now load the map that was chosen for that game.
+- Starting a game no longer stops on the loading screen if the chosen map fails to load.
+- A button icon error no longer interrupts the round.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->

@@ -383,28 +383,49 @@ internal static class StartGameHostPatch
 
     public static void Postfix(AmongUsClient __instance, ref Il2CppSystem.Collections.IEnumerator __result)
     {
-        if (!Round.Allowed) return;
-        var ship = Modes.ShipToLoad;
-        if (ship < 0 && Modes.Dleks) ship = (int)MapNames.Dleks;
-        if (ship >= 0 && (__instance.ShipPrefabs == null || __instance.ShipPrefabs.Count <= ship)) ship = -1;
-        __result = StartHost(__instance, __result, ship).WrapToIl2Cpp();
+        if (!Round.Allowed || __result == null) return;
+        try
+        {
+            var ship = Modes.ShipToLoad;
+            if (ship < 0 && Modes.Dleks) ship = (int)MapNames.Dleks;
+            if (ship >= 0 && (__instance.ShipPrefabs == null || __instance.ShipPrefabs.Count <= ship)) ship = -1;
+            __result = StartHost(__instance, __result, ship).WrapToIl2Cpp();
+        }
+        catch (Exception ex) { Plugin.Error("StartGameHost", ex); }
     }
 
     private static IEnumerator StartHost(AmongUsClient client, Il2CppSystem.Collections.IEnumerator original, int ship)
     {
         if (ship >= 0 && ShipStatus.Instance == null)
         {
-            var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
-            if (options != null) Modes.WriteMap(options, ship == (int)MapNames.Dleks ? (byte)MapNames.Skeld : (byte)ship);
-            client.ShipLoadingAsyncHandle = client.ShipPrefabs[ship].InstantiateAsync(null, false);
-            yield return client.ShipLoadingAsyncHandle;
-            if (client == null || !client.AmHost || !client.ShipLoadingAsyncHandle.IsValid()) yield break;
-            var loaded = client.ShipLoadingAsyncHandle.Result;
-            client.ShipLoadingAsyncHandle = default;
-            if (loaded != null)
+            var started = false;
+            try
             {
-                ShipStatus.Instance = loaded.GetComponent<ShipStatus>();
-                client.Spawn(ShipStatus.Instance, -2, InnerNet.SpawnFlags.None);
+                var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
+                if (options != null) Modes.WriteMap(options, ship == (int)MapNames.Dleks ? (byte)MapNames.Skeld : (byte)ship);
+                client.ShipLoadingAsyncHandle = client.ShipPrefabs[ship].InstantiateAsync(null, false);
+                started = true;
+            }
+            catch (Exception ex) { Plugin.Error("LoadMap", ex); }
+
+            if (started)
+            {
+                yield return client.ShipLoadingAsyncHandle;
+                try
+                {
+                    if (client != null && client.AmHost && ShipStatus.Instance == null && client.ShipLoadingAsyncHandle.IsValid())
+                    {
+                        var loaded = client.ShipLoadingAsyncHandle.Result;
+                        client.ShipLoadingAsyncHandle = default;
+                        var status = loaded != null ? loaded.GetComponent<ShipStatus>() : null;
+                        if (status != null)
+                        {
+                            ShipStatus.Instance = status;
+                            client.Spawn(status);
+                        }
+                    }
+                }
+                catch (Exception ex) { Plugin.Error("SpawnMap", ex); }
             }
         }
         while (original.MoveNext()) yield return original.Current;
@@ -430,12 +451,16 @@ internal static class MapImagePatch
 
     public static void Prefix(GameStartManager __instance, [HarmonyArgument(0)] ref MapNames map)
     {
-        var custom = CustomMaps.Selected;
-        if (custom != null) map = custom.Base == MapNames.Dleks ? MapNames.Skeld : custom.Base;
-        if (__instance.AllMapIcons == null) return;
-        foreach (var icon in __instance.AllMapIcons)
-            if (icon != null && icon.Name == map) return;
-        map = MapNames.Skeld;
+        try
+        {
+            var custom = CustomMaps.Selected;
+            if (custom != null) map = custom.Base == MapNames.Dleks ? MapNames.Skeld : custom.Base;
+            if (__instance.AllMapIcons == null) return;
+            foreach (var icon in __instance.AllMapIcons)
+                if (icon != null && icon.Name == map) return;
+            map = MapNames.Skeld;
+        }
+        catch (Exception ex) { Plugin.Error("MapPreview", ex); }
     }
 
     public static void Postfix(GameStartManager __instance) => Guard.Run("MapLabel", () =>

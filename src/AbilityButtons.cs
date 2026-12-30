@@ -246,7 +246,6 @@ internal static class AbilityButtons
             if (killSprite == null) killSprite = kill.graphic.sprite;
             kill.ChangeGraphic(art);
         }
-        if (kill.graphic != null) kill.graphic.color = Color.white;
     }
 
     private static void RestoreKill(KillButton kill)
