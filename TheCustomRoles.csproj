@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TheCustomRoles</AssemblyName>
     <RootNamespace>TheCustomRoles</RootNamespace>
-    <Version>1.7.8</Version>
+    <Version>1.7.9</Version>
     <Description>The Custom Roles, a host-only Among Us BepInEx mod.</Description>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
@@ -24,6 +24,7 @@
   <ItemGroup>
     <EmbeddedResource Include="assets/newyear-bg.jpg" LogicalName="TheCustomRoles.newyear-bg.jpg" />
     <EmbeddedResource Include="assets/cosmetics/*" LogicalName="TheCustomRoles.cosmetics.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="assets/buttons/*" LogicalName="TheCustomRoles.buttons.%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="CopyDependencies" AfterTargets="Build">
     <Copy SourceFiles="$(NuGetPackageRoot)allofus.miraapi/0.6.3/lib/net6.0/MiraAPI.dll;$(NuGetPackageRoot)reactor/2.5.1-ci.435/lib/net6.0/Reactor.dll" DestinationFolder="$(OutDir)deps" />

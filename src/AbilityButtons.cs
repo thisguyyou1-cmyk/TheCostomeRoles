@@ -17,7 +17,7 @@ internal static class AbilityButtons
     }
 
     private static AbilityButton? button;
-    private static Sprite? icon;
+    private static Sprite? killSprite;
     private static float readyAt;
     private static PlayerControl? target;
     private const float Cooldown = 10f;
@@ -142,11 +142,17 @@ internal static class AbilityButtons
 
         var color = RoleCatalog.ColorOf(state.Role);
         var label = ability.Label;
-        if (state.Role == CustomRole.Arsonist && Net.AlivePlayers().All(p => p.PlayerId == me.PlayerId || state.Marks.Contains(p.PlayerId)))
-            label = "IGNITE";
+        var ignite = state.Role == CustomRole.Arsonist && Net.AlivePlayers().All(p => p.PlayerId == me.PlayerId || state.Marks.Contains(p.PlayerId));
+        if (ignite) label = "IGNITE";
         if (button.buttonLabelText != null)
         {
             if (button.buttonLabelText.text != label) button.buttonLabelText.text = label;
+        }
+        var art = ButtonIcons.Ability(state.Role, ignite);
+        if (art != null && button.graphic != null && button.graphic.sprite != art)
+        {
+            button.graphic.sprite = art;
+            button.graphic.SetCooldownNormalizedUvs();
         }
 
         var uses = label == "IGNITE" ? -1 : ability.Uses(state);
@@ -160,7 +166,7 @@ internal static class AbilityButtons
         if (usable)
         {
             button.SetEnabled();
-            button.graphic.color = color;
+            if (button.graphic != null) button.graphic.color = Color.white;
             if (button.buttonLabelText != null) button.buttonLabelText.color = color;
         }
         else button.SetDisabled();
@@ -196,7 +202,8 @@ internal static class AbilityButtons
         button.name = "CustomRolesAbility";
         if (button.glyph != null) button.glyph.gameObject.SetActive(false);
         if (button.commsDown != null) button.commsDown.SetActive(false);
-        button.graphic.sprite = Icon();
+        var art = ButtonIcons.Ability(Game.Role(PlayerControl.LocalPlayer), false);
+        if (art != null) button.graphic.sprite = art;
         button.graphic.SetCooldownNormalizedUvs();
         var passive = button.GetComponent<PassiveButton>();
         passive.OnClick = new Button.ButtonClickedEvent();
@@ -205,37 +212,16 @@ internal static class AbilityButtons
         readyAt = Time.time + 5f;
     }
 
-    private static Sprite Icon()
-    {
-        if (icon != null) return icon;
-        const int size = 128;
-        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        for (var y = 0; y < size; y++)
-        for (var x = 0; x < size; x++)
-        {
-            var dx = x - size / 2f;
-            var dy = y - size / 2f;
-            var r = Mathf.Sqrt(dx * dx + dy * dy);
-            var c = Color.clear;
-            if (r < 60f) c = r > 53f ? new Color(0.15f, 0.15f, 0.15f) : Color.white;
-            var angle = Mathf.Atan2(dy, dx);
-            var star = 22f + 14f * Mathf.Cos(angle * 5f);
-            if (r < star) c = new Color(0.2f, 0.2f, 0.2f);
-            texture.SetPixel(x, y, c);
-        }
-        texture.Apply();
-        texture.hideFlags |= HideFlags.HideAndDontSave;
-        icon = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 115f);
-        icon.hideFlags |= HideFlags.HideAndDontSave;
-        return icon;
-    }
-
     public static void StyleKillButton(HudManager hud)
     {
         var kill = hud.KillButton;
         var me = PlayerControl.LocalPlayer;
         if (kill == null || me == null || kill.buttonLabelText == null) return;
-        if (!Plugin.CustomButtons.Value || !Guard.Live || !Game.Started || !Net.Alive(me) || !Game.CanKill(me)) return;
+        if (!Plugin.CustomButtons.Value || !Guard.Live || !Game.Started || !Net.Alive(me) || !Game.CanKill(me))
+        {
+            RestoreKill(kill);
+            return;
+        }
         var role = Game.Role(me);
         var label = !Modes.IsClassic ? (Modes.Current == Mode.Infection ? "INFECT" : "KILL") : role switch
         {
@@ -254,6 +240,20 @@ internal static class AbilityButtons
         if (kill.buttonLabelText.text != label) kill.buttonLabelText.text = label;
         var color = Modes.IsClassic ? RoleCatalog.ColorOf(role) : Modes.Color(Modes.Current);
         if (kill.buttonLabelText.color != color) kill.buttonLabelText.color = color;
+        var art = ButtonIcons.Kill(role, Modes.IsClassic);
+        if (art != null && kill.graphic != null && kill.graphic.sprite != art)
+        {
+            if (killSprite == null) killSprite = kill.graphic.sprite;
+            kill.ChangeGraphic(art);
+        }
+        if (kill.graphic != null) kill.graphic.color = Color.white;
+    }
+
+    private static void RestoreKill(KillButton kill)
+    {
+        if (killSprite == null || kill.graphic == null || kill.graphic.sprite == killSprite) return;
+        kill.ChangeGraphic(killSprite);
+        killSprite = null;
     }
 }
 

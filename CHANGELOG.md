@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.9
+
+### New
+- Role buttons now use sticker-style icons. The Sheriff uses a police skull, the Vigilante uses a cowboy skull, and the Arsonist uses a gas can.
+
 ## 1.7.8
 
 ### Fixed

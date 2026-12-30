@@ -7,7 +7,10 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.8
+## What's new in 1.7.9
+
+### New
+- Role buttons now use sticker-style icons. The Sheriff uses a police skull, the Vigilante uses a cowboy skull, and the Arsonist uses a gas can.
 
 ### Fixed
 - Custom maps now load the map you picked, including its speed, vision, and events.
