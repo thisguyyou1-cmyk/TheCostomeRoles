@@ -77,7 +77,13 @@ internal static class Modes
             Long = options.NumLongTasks,
         };
 
-        var map = RoleCatalog.Map.Int switch
+        var choice = RoleCatalog.Map.Int;
+        if (!Practice.Computer)
+        {
+            CustomMaps.Current = CustomMaps.For(choice);
+            if (choice == CustomMaps.RandomChoice) CustomMaps.Current = CustomMaps.All[UnityEngine.Random.Range(0, CustomMaps.All.Length)];
+        }
+        var map = CustomMaps.Current != null ? (byte)CustomMaps.Current.Base : choice switch
         {
             1 => (byte)UnityEngine.Random.Range(0, 6),
             2 => (byte)(rotation = (rotation + 1) % 6),
@@ -86,6 +92,7 @@ internal static class Modes
         };
         Dleks = map == (byte)MapNames.Dleks;
         options.MapId = Dleks ? (byte)MapNames.Skeld : map;
+        CustomMaps.Apply(options);
 
         switch (Current)
         {
@@ -201,6 +208,7 @@ internal static class Modes
     public static void Restore(bool sync = true)
     {
         Dleks = false;
+        CustomMaps.Clear();
         if (saved == null) return;
         var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
         if (options != null)

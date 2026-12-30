@@ -152,7 +152,8 @@ internal static class Visuals
         var local = PlayerControl.LocalPlayer;
         var mine = local != null && Game.State(local.PlayerId) != null ? $"  |  {Game.RoleLabel(local)}" : "";
         var timer = ModSettings.Current.Timer.Value ? $"  |  {Qol.Timer()}" : "";
-        banner.text = $"{RoleCatalog.Paint(Modes.Color(Modes.Current), Modes.Name(Modes.Current))}  |  {alive} alive{timer}{mine}";
+        var map = CustomMaps.Current != null ? $"  |  {RoleCatalog.Paint(CustomMaps.Current.Tint, CustomMaps.Current.Name)}" : "";
+        banner.text = $"{RoleCatalog.Paint(Modes.Color(Modes.Current), Modes.Name(Modes.Current))}{map}  |  {alive} alive{timer}{mine}";
     }
 
     public static void EndScreen(EndGameManager __instance) => Guard.Run("EndScreen", () =>

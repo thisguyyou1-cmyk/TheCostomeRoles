@@ -301,7 +301,8 @@ internal static class RoleCatalog
     public static RoleOption HostBanner = RoleOption.Toggle("hostBanner", "Show the host info banner", true);
 
     public static RoleOption Mode = RoleOption.Choice("gameMode", "Game mode", 0, "Classic", "Free For All", "Task Race", "Infection", "Chaos");
-    public static RoleOption Map = RoleOption.Choice("mapChoice", "Map", 0, "Lobby map", "Random", "Rotation", "Dleks");
+    public static RoleOption Map = RoleOption.Choice("mapChoice", "Map", 0, "Lobby map", "Random", "Rotation", "Dleks",
+        "Blackout Station", "Lockdown HQ", "Frozen Outpost", "Mirror Ship", "Warp Airship", "Toxic Jungle", "Phonk Arena", "Random custom");
     public static RoleOption ModeCooldown = RoleOption.Number("modeCooldown", "Kill cooldown in other modes", 10, 2, 40, 1, "s");
     public static RoleOption ModeSpeed = RoleOption.Number("modeSpeed", "Player speed in other modes", 1.5f, 0.75f, 3f, 0.25f, "x");
     public static RoleOption ChaosSpeed = RoleOption.Toggle("chaosSpeed", "Chaos also changes speed", true);

@@ -116,7 +116,7 @@ internal static class Game
     }
 
     public static bool HostCanVent(PlayerControl? player) =>
-        player != null && player.AmOwner && Net.Alive(player) && Role(player) == CustomRole.SerialKiller && Opt(CustomRole.SerialKiller, "vent").On;
+        player != null && player.AmOwner && Net.Alive(player) && CustomMaps.VentsAllowed && Role(player) == CustomRole.SerialKiller && Opt(CustomRole.SerialKiller, "vent").On;
 
     public static bool CanKill(PlayerControl player) => HasDesyncKill(player) || Team(player.PlayerId) == RoleTeam.Impostor;
 
@@ -313,7 +313,8 @@ internal static class Game
         Later(1f, ApplyViews);
         Practice.EndGameAllowed = false;
         if (Practice.Active) Later(1.5f, Practice.PlaceBots);
-        else if (RoleCatalog.RandomSpawn.On || Modes.Current == Mode.FreeForAll) Later(1.5f, ScatterPlayers);
+        else if (RoleCatalog.RandomSpawn.On || Modes.Current == Mode.FreeForAll || CustomMaps.Current is { Scatter: true }) Later(1.5f, ScatterPlayers);
+        Guard.Run("MapBegin", CustomMaps.Begin);
         Later(3f, () => RefreshNames(true));
         Later(7f, () => RefreshNames(true));
         NextNameSync = Time.time + 20f;
@@ -507,6 +508,8 @@ internal static class Game
                 info = Wrap(Modes.Describe(Modes.Current), 48);
             }
             text += $"\r\n<size=1.3>{RoleCatalog.Paint(teamColor, teamText)}\n<#FFFFFF>{info}</color>";
+            if (CustomMaps.Current is { } map)
+                text += $"\n{RoleCatalog.Paint(map.Tint, map.Name)}\n<#FFFFFF>{Wrap(map.Description, 48)}</color>";
             if (RoleCatalog.ModNotice.On)
                 text += Modes.IsClassic
                     ? "\n<#FFD54A>Modded game: The Custom Roles. Type /cmd myrole in meetings.</color>"
@@ -553,6 +556,22 @@ internal static class Game
         if (!Active || Ended) return;
         foreach (var viewer in Net.Players())
             if (!viewer.AmOwner && viewer.OwnerId >= 0) SyncName(target, viewer, force);
+    }
+
+    public static void NotifySelf(PlayerControl player, string text, float seconds)
+    {
+        var state = State(player.PlayerId);
+        if (state == null) return;
+        if (player.AmOwner)
+        {
+            Notify(player, text, seconds);
+            return;
+        }
+        if (player.OwnerId < 0) return;
+        state.Notice = text;
+        state.NoticeUntil = Time.time + seconds;
+        SyncName(player, player, true);
+        Later(seconds + 0.1f, () => { if (player != null && player.Data != null && !player.Data.Disconnected) SyncName(player, player, true); });
     }
 
     private static void SyncName(PlayerControl target, PlayerControl viewer, bool force)
@@ -627,6 +646,8 @@ internal static class Game
 
         if (!Started) return;
         if (InMeeting || AfterMeeting || MeetingHud.Instance != null || ExileController.Instance != null) return;
+
+        CustomMaps.Tick();
 
         if (now >= NextNameSync && !RpcQueue.Busy)
         {
@@ -716,7 +737,7 @@ internal static class Game
             var state = State(player.PlayerId);
             if (state is { Role: CustomRole.Bounty })
             {
-                if (!Net.Alive(Net.Find(state.Target)))
+                if (!Net.Alive(Net.Find(state.Target)) && Net.AlivePlayers().Count > 1)
                 {
                     var desynced = state.Desynced;
                     InitState(player, CustomRole.Bounty);
@@ -861,6 +882,7 @@ internal static class Game
     public static void AfterExile()
     {
         AfterMeeting = false;
+        CustomMaps.AfterMeeting();
         if (PendingExile != byte.MaxValue && State(PendingExile) is { } exiledState)
         {
             exiledState.DeathInfo = "Voted out";
@@ -903,7 +925,7 @@ internal static class Game
         RestoreBlackout();
         ApplyViews();
         if (Practice.Active) Later(1f, Practice.PlaceBots);
-        else if (RoleCatalog.RandomSpawn.On) Later(1f, ScatterPlayers);
+        else if (RoleCatalog.RandomSpawn.On || CustomMaps.Current is { Scatter: true }) Later(1f, ScatterPlayers);
         Later(1f, () => RefreshNames(true));
         Later(3f, () => RefreshNames(true));
     }
@@ -1018,7 +1040,7 @@ internal static class Game
     public static void ForceEnd()
     {
         Practice.EndGameAllowed = true;
-        Finish(new HashSet<byte>(), GameOverReason.CrewmatesByVote, "The host ended the game.", "Game ended", Color.white, true);
+        Finish(new HashSet<byte>(), GameOverReason.CrewmatesByVote, "The host ended the game.", "Game ended", Color.white, true, true);
     }
 
     public static void EndTeam(RoleTeam team, GameOverReason reason)
@@ -1049,7 +1071,7 @@ internal static class Game
         Finish(winners, reason, label, label, Modes.Color(Modes.Current), false);
     }
 
-    private static void Finish(HashSet<byte> winners, GameOverReason reason, string text, string headline, Color color, bool solo)
+    private static void Finish(HashSet<byte> winners, GameOverReason reason, string text, string headline, Color color, bool solo, bool forced = false)
     {
         if (Ended) return;
         if (Practice.Computer && !Practice.EndGameAllowed)
@@ -1062,7 +1084,7 @@ internal static class Game
             }
             return;
         }
-        foreach (var player in Net.AlivePlayers())
+        foreach (var player in forced ? new List<PlayerControl>() : Net.AlivePlayers())
         {
             var extra = Role(player);
             if (extra is not (CustomRole.Survivor or CustomRole.Opportunist) || winners.Contains(player.PlayerId)) continue;

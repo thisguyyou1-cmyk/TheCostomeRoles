@@ -5,7 +5,7 @@ internal static class Commands
     private static readonly HashSet<string> Known = new()
     {
         "help", "roles", "myrole", "id", "shield", "check", "oracle", "swap", "guard",
-        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r", "invite", "alive", "end", "discord", "download",
+        "track", "watch", "douse", "ignite", "remember", "guess", "last", "mode", "r", "invite", "alive", "end", "discord", "download", "map", "maps",
     };
 
     public static bool TryHandle(PlayerControl sender, string raw)
@@ -62,7 +62,7 @@ internal static class Commands
         switch (command)
         {
             case "help":
-                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd RoleName explains what that role does.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\n/cmd alive shows how many players are alive.\n/cmd discord shows the Discord and download links.\nUse /cmd so other players cannot see your commands.");
+                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd RoleName explains what that role does.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\n/cmd map shows the map.\n/cmd alive shows how many players are alive.\n/cmd discord shows the Discord and download links.\nUse /cmd so other players cannot see your commands.");
                 return;
             case "discord":
             case "download":
@@ -86,7 +86,7 @@ internal static class Commands
                 Reply(sender, Game.PreviousResult + "\n" + Game.PreviousSummary);
                 return;
             case "mode":
-                if (sender.AmOwner && args.Length > 0 && !Game.Active)
+                if (sender.AmOwner && args.Length > 0 && !Game.Active && !Modes.Prepared)
                 {
                     var choices = RoleCatalog.Mode.Choices!;
                     var index = Array.FindIndex(choices, c => c.Replace(" ", "").StartsWith(args.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
@@ -103,6 +103,34 @@ internal static class Commands
                 var mode = Game.Active ? Modes.Current : Modes.Selected;
                 var hint = sender.AmOwner && !Game.Active ? "\nChange it with /mode Name. Modes: " + string.Join(", ", RoleCatalog.Mode.Choices!) : "";
                 Reply(sender, $"Game mode: {Modes.Name(mode)}. {Modes.Describe(mode)}{hint}");
+                return;
+            case "map":
+            case "maps":
+                if (sender.AmOwner && args.Length > 0 && !Game.Active && !Modes.Prepared)
+                {
+                    var maps = RoleCatalog.Map.Choices!;
+                    var key = args.Replace(" ", "");
+                    var pick = Array.FindIndex(maps, c => c.Replace(" ", "").Equals(key, StringComparison.OrdinalIgnoreCase));
+                    if (pick < 0) pick = Array.FindIndex(maps, c => c.Replace(" ", "").StartsWith(key, StringComparison.OrdinalIgnoreCase));
+                    if (pick < 0)
+                    {
+                        Reply(sender, "Maps: " + string.Join(", ", maps));
+                        return;
+                    }
+                    RoleCatalog.Map.Value = pick;
+                    Net.Broadcast($"Map: {maps[pick]}. {CustomMaps.Describe(pick)}", maps[pick]);
+                    return;
+                }
+                if (Game.Active)
+                {
+                    var current = CustomMaps.Current;
+                    Reply(sender, current != null ? $"Map: {current.Name}. {current.Description}" : "This game uses a regular map.");
+                    return;
+                }
+                var selected = RoleCatalog.Map.Int;
+                var list = string.Join("\n", CustomMaps.All.Select(m => $"{m.Name}: {m.Description}"));
+                var change = sender.AmOwner ? "\nChange it with /map Name." : "";
+                Reply(sender, $"Map: {RoleCatalog.Map.Choices![selected]}. {CustomMaps.Describe(selected)}{change}\nCustom maps:\n{list}");
                 return;
             case "roles":
                 foreach (var team in new[] { RoleTeam.Crew, RoleTeam.Impostor, RoleTeam.Neutral })

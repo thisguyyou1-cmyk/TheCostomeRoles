@@ -26,6 +26,7 @@ hat|antenna|Alien Antennae|front
 hat|cape|Hero Cape|back
 hat|wings|Feather Wings|back
 hat|jetpack|Rocket Pack|back
+hat|daboi|Da Boi Phonk Poster|front
 visor|ruby|Ruby Visor|
 visor|emerald|Emerald Visor|
 visor|gold|Gold Visor|
@@ -46,6 +47,7 @@ visor|blush|Rosy Cheeks|
 visor|mask|Hero Mask|
 visor|cyber|Cyber Visor|
 visor|necklace|Gold Chain|
+visor|daboi|Da Boi Phonk Visor|
 plate|night|Starry Night|
 plate|sunset|Sunset|
 plate|ocean|Ocean Waves|
@@ -62,3 +64,4 @@ plate|meadow|Flower Meadow|
 plate|storm|Thunderstorm|
 plate|fireworks|New Year Fireworks|
 plate|camo|Camouflage|
+plate|daboi|Da Boi Phonk|

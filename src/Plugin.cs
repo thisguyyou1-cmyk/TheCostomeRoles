@@ -18,7 +18,7 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
 {
     public const string Id = "the.custom.roles";
     public const string Name = "The Custom Roles";
-    public const string Version = "1.7.5";
+    public const string Version = "1.7.6";
 
     public static Plugin Instance { get; private set; } = null!;
     public static ConfigEntry<bool> Enabled => ModSettings.Current.Enabled;

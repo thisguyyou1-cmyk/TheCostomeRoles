@@ -100,7 +100,7 @@ internal static class LobbyBoard
         if (options == null) return null;
         var max = Math.Clamp(options.MaxPlayers, 4, BigLobbies.Limit);
         var players = GameData.Instance != null ? GameData.Instance.PlayerCount : 1;
-        var map = RoleCatalog.Map.Int == 3 ? (int)MapNames.Dleks : options.MapId;
+        var map = CustomMaps.Selected is { } custom ? (int)custom.Base : RoleCatalog.Map.Int == 3 ? (int)MapNames.Dleks : options.MapId;
         return new SharedLobby
         {
             Code = code,

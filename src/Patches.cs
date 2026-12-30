@@ -137,6 +137,7 @@ internal static class LobbyMessages
         var text = mode == Mode.Classic
             ? Notice
             : $"You are in a modded game running The Custom Roles. Game mode: {Modes.Name(mode)}. {Modes.Describe(mode)}";
+        if (CustomMaps.Selected is { } map) text += $"\nMap: {map.Name}. {map.Description}";
         return text + "\n" + Links;
     }
 
@@ -400,9 +401,12 @@ internal static class HostKill
         var best = range;
         foreach (var other in Net.AlivePlayers())
         {
-            if (other.PlayerId == local.PlayerId || other.inVent || other.inMovingPlat) continue;
-            var distance = Vector2.Distance(local.GetTruePosition(), other.GetTruePosition());
+            if (other.PlayerId == local.PlayerId || other.inVent || other.inMovingPlat || other.onLadder || !other.Visible) continue;
+            var from = local.GetTruePosition();
+            var offset = other.GetTruePosition() - from;
+            var distance = offset.magnitude;
             if (distance > best) continue;
+            if (distance > 0.01f && PhysicsHelpers.AnyNonTriggersBetween(from, offset.normalized, distance, Constants.ShipAndObjectsMask)) continue;
             best = distance;
             closest = other;
         }
@@ -529,7 +533,7 @@ internal static class Combat
     {
         if (!Net.Alive(killer) || !Net.Alive(target) || killer.PlayerId == target.PlayerId) return;
         if (!Game.Started || Game.InMeeting || Game.AfterMeeting || MeetingHud.Instance != null || ExileController.Instance != null || IntroCutscene.Instance != null) return;
-        if (target.inVent || target.inMovingPlat || target.onLadder || killer.inVent) return;
+        if (target.inVent || target.inMovingPlat || target.onLadder || killer.inVent || killer.inMovingPlat || killer.onLadder) return;
 
         var k = Game.State(killer.PlayerId);
         var t = Game.State(target.PlayerId);
@@ -766,6 +770,12 @@ internal static class VentPatch
         if (!Guard.Live || pc == null) return;
         var state = Game.State(pc.PlayerId);
         if (state == null) return;
+        if (!CustomMaps.VentsAllowed && pc.MyPhysics != null)
+        {
+            pc.MyPhysics.RpcBootFromVent(__instance.Id);
+            Game.Notify(pc, "Vents are locked on this map.");
+            return;
+        }
         var allowed = state.Role switch
         {
             CustomRole.Sheriff or CustomRole.Vigilante or CustomRole.Sprinter or CustomRole.Bounty => false,
@@ -782,7 +792,7 @@ internal static class Sabotage
     public static bool Allowed(SystemTypes type, PlayerControl player)
     {
         if (!Guard.Live || type != SystemTypes.Sabotage || player == null) return true;
-        if (!Modes.IsClassic) return false;
+        if (!Modes.IsClassic || CustomMaps.Current is { Sabotage: false }) return false;
         return Game.Team(player.PlayerId) == RoleTeam.Impostor;
     }
 }
@@ -809,7 +819,7 @@ internal static class SabotageReaderPatch
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.CloseDoorsOfType))]
 internal static class DoorsPatch
 {
-    public static bool Prefix() => !Guard.Live || Modes.IsClassic;
+    public static bool Prefix() => !Guard.Live || CustomMaps.Triggering || (Modes.IsClassic && CustomMaps.Current is not { Doors: false });
 }
 
 [HarmonyPatch(typeof(GameData), nameof(GameData.CompleteTask))]

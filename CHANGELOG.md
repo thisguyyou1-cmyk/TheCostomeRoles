@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.6
+
+### New
+- Seven custom maps: Blackout Station, Lockdown HQ, Frozen Outpost, Mirror Ship, Warp Airship, Toxic Jungle, and Phonk Arena.
+- A **Random custom** map choice picks a different custom map each game.
+- `/cmd map` shows the current map. The host can change it with `/map Name`.
+
+### Fixed
+- The host's custom kill button no longer targets players through walls.
+- Players can no longer kill while on a ladder or a moving platform.
+- Ending a game with `/end` no longer counts Survivors and Opportunists as winners.
+- The Bounty Hunter no longer keeps resetting when nobody else is alive.
+- `/mode` can no longer be changed while a game is starting.
+
 ## 1.7.5
 
 ### Fixed

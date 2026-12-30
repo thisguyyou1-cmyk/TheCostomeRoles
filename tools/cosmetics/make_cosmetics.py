@@ -8,7 +8,7 @@ import math
 import os
 import random
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "assets", "cosmetics")
@@ -765,6 +765,37 @@ def _(c):
     base(c, rgb(0x6B7B3A), rgb(0x55632C))
     inside(c, lambda l: scatter(l, 11, 26, lambda l, x, y, r: l.ell((x - 14, y - 8, x + 14, y + 8), rgb(r.choice((0x3E4A1F, 0x8D7B4A, 0x2E2E1E)), 220), 0)))
     frame(c)
+
+
+SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "source")
+
+
+def photo(c, name, crop, box, radius, w=4):
+    src = Image.open(os.path.join(SOURCE, name)).convert("RGBA")
+    if crop:
+        src = src.crop(crop)
+    x0, y0, x1, y1 = [int(v * S) for v in box]
+    img = ImageOps.fit(src, (x1 - x0, y1 - y0), Image.LANCZOS)
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, img.size[0] - 1, img.size[1] - 1], radius=radius * S, fill=255)
+    c.im.paste(img, (x0, y0), mask)
+    c.rect(box, None, radius, w)
+
+
+@hat("daboi", "Da Boi Phonk Poster")
+def _(c):
+    c.tube([(172, 128), (172, 104)], rgb(0x8D6E63), 5, 3)
+    photo(c, "daboi.jpg", None, (132, 8, 212, 114), 6)
+
+
+@visor("daboi", "Da Boi Phonk Visor")
+def _(c):
+    photo(c, "daboi.jpg", (150, 420, 780, 900), (VX0, VY0, VX1, VY1), 26, 6)
+
+
+@plate("daboi", "Da Boi Phonk")
+def _(c):
+    photo(c, "daboi.jpg", (0, 560, 896, 800), (2, 2, PW - 2, PH - 2), 8, 3)
 
 
 def climb_of(img):

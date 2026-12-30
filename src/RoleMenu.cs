@@ -402,7 +402,7 @@ internal static class RoleMenu
 
     private static void ShowModes()
     {
-        ShowDetail("GAME MODES", "Pick a game mode and a map. Dleks is the hidden flipped version of The Skeld.", new Color(0.75f, 0.45f, 1f), RoleCatalog.Modes);
+        ShowDetail("GAME MODES", "Pick a game mode and a map. Dleks is the hidden flipped version of The Skeld. Custom maps have their own rules and events. Type /map to see them all.", new Color(0.75f, 0.45f, 1f), RoleCatalog.Modes);
         for (var i = 0; i < TeamTabs.Count; i++) TeamTabs[i].SelectButton(i == 4);
     }
 

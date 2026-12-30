@@ -7,12 +7,19 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.5
+## What's new in 1.7.6
+
+### New
+- Seven custom maps: Blackout Station, Lockdown HQ, Frozen Outpost, Mirror Ship, Warp Airship, Toxic Jungle, and Phonk Arena.
+- A **Random custom** map choice picks a different custom map each game.
+- `/cmd map` shows the current map. The host can change it with `/map Name`.
 
 ### Fixed
-- Fixed custom wardrobe items not showing up or staying equipped.
-- `/cmd roles` now says when a team has no roles turned on.
-- `/end` now waits until the intro has finished.
+- The host's custom kill button no longer targets players through walls.
+- Players can no longer kill while on a ladder or a moving platform.
+- Ending a game with `/end` no longer counts Survivors and Opportunists as winners.
+- The Bounty Hunter no longer keeps resetting when nobody else is alive.
+- `/mode` can no longer be changed while a game is starting.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -158,6 +165,20 @@ Open the **MODE** tab in the Modded Roles menu, or type `/mode Name` in the lobb
 
 The **Map** setting can keep the lobby map, pick a random map, rotate through every map, or load **Dleks**, the hidden flipped version of The Skeld. Your normal lobby settings come back after each game.
 
+### Custom maps
+
+Custom maps remix the regular maps with their own speed, vision, rules, and events. Everyone in the lobby plays with those rules. The host also sees the map's color theme. Pick one in the **Map** setting or type `/map Name` in the lobby.
+
+| Map | Based on | What's different |
+| --- | --- | --- |
+| Blackout Station | The Skeld | Dark vision and lights that go out on their own |
+| Lockdown HQ | MIRA HQ | No vents and lockdowns that cut the comms |
+| Frozen Outpost | Polus | Slower movement and random spawns |
+| Mirror Ship | Dleks | Faster movement and doors that slam shut at random |
+| Warp Airship | The Airship | Fast movement and warps that move everyone |
+| Toxic Jungle | The Fungle | No sabotages and sudden speed rushes |
+| Phonk Arena | The Skeld | Fast movement, random spawns, and warps |
+
 ## Commands
 
 Start commands with `/cmd` so other players cannot see them.
@@ -170,6 +191,7 @@ Start commands with `/cmd` so other players cannot see them.
 | `/cmd RoleName` | Explains what that role does, for example `/cmd jester` |
 | `/cmd last` | Shows the last game's results |
 | `/cmd mode` | Shows the game mode. The host can change it with `/mode Name` |
+| `/cmd map` | Shows the map. The host can change it with `/map Name` |
 | `/cmd alive` | Shows how many players are alive and the game time |
 | `/cmd discord` | Shows the Discord invite and the download link |
 | `/end` | The host ends the current game |
