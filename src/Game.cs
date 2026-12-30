@@ -16,6 +16,7 @@ internal sealed class PlayerState
     public string Notice = "";
     public float NoticeUntil;
     public float LastAttack;
+    public bool Desynced;
     public readonly HashSet<byte> Marks = new();
     public readonly List<string> Rooms = new();
     public readonly HashSet<byte> Nearby = new();
@@ -113,6 +114,9 @@ internal static class Game
         if (state == null) return false;
         return HasDesyncKill(state.Role) || (state.Role == CustomRole.Sprinter && state.Revealed);
     }
+
+    public static bool HostCanVent(PlayerControl? player) =>
+        player != null && player.AmOwner && Net.Alive(player) && Role(player) == CustomRole.SerialKiller && Opt(CustomRole.SerialKiller, "vent").On;
 
     public static bool CanKill(PlayerControl player) => HasDesyncKill(player) || Team(player.PlayerId) == RoleTeam.Impostor;
 
@@ -274,6 +278,7 @@ internal static class Game
         state.Progress = 0;
         state.Target = byte.MaxValue;
         state.Revealed = false;
+        state.Desynced = false;
         state.Marks.Clear();
         ResetRoundUses(state);
 
@@ -355,7 +360,12 @@ internal static class Game
             foreach (var other in Net.AlivePlayers())
                 if (other.PlayerId != player.PlayerId && RoleManager.IsImpostorRole(other.Data.RoleType))
                     Net.SetRoleFor(other, RoleTypes.Crewmate, player);
-            Net.SetRoleFor(player, RoleTypes.Impostor, player);
+            var state = State(player.PlayerId)!;
+            if (!state.Desynced)
+            {
+                state.Desynced = true;
+                Net.SetRoleFor(player, RoleTypes.Impostor, player);
+            }
             return;
         }
 
@@ -708,7 +718,9 @@ internal static class Game
             {
                 if (!Net.Alive(Net.Find(state.Target)))
                 {
+                    var desynced = state.Desynced;
                     InitState(player, CustomRole.Bounty);
+                    state.Desynced = desynced;
                     if (state.Target != byte.MaxValue)
                     {
                         Notify(player, $"New target: {Net.Name(state.Target)}");
@@ -721,6 +733,7 @@ internal static class Game
             if (state.Target == byte.MaxValue)
             {
                 InitState(player, CustomRole.Jester);
+                ApplyView(player);
                 Notify(player, "No target left. You are now the Jester!");
                 RefreshNames();
                 continue;
@@ -730,6 +743,7 @@ internal static class Game
             if (Opt(CustomRole.Executioner, "jester").On)
             {
                 InitState(player, CustomRole.Jester);
+                ApplyView(player);
                 Notify(player, "Your target died. You are now the Jester!");
             }
             else
@@ -922,6 +936,7 @@ internal static class Game
             if (viewer == null || viewer.Data == null || viewer.Data.Disconnected) continue;
             foreach (var other in Net.AlivePlayers())
                 Net.SetRoleFor(other, other.Data.RoleType, viewer);
+            if (State(viewer.PlayerId) is { } state) state.Desynced = false;
         }
         BlackoutFix.Clear();
     }

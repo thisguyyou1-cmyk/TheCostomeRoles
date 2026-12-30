@@ -222,7 +222,12 @@ internal static class Practice
     public static void ResetAbilities()
     {
         foreach (var player in Net.AlivePlayers())
+        {
+            var desynced = Game.State(player.PlayerId)?.Desynced ?? false;
             Game.InitState(player, Game.Role(player));
+            Game.State(player.PlayerId)!.Desynced = desynced;
+            Game.UnlockFinished(player);
+        }
         Game.Shielded.Clear();
         Game.Guarding.Clear();
         Game.RefreshNames(true);

@@ -126,9 +126,12 @@ internal static class Net
         });
     }
 
+    public static bool MurderSent;
+
     public static void Kill(PlayerControl killer, PlayerControl target)
     {
         if (!Alive(target)) return;
+        MurderSent = true;
         killer.MurderPlayer(target, MurderResultFlags.Succeeded);
         var writer = Start(killer.NetId, RpcCalls.MurderPlayer, -1);
         writer.WriteNetObject(target);
@@ -138,6 +141,7 @@ internal static class Net
 
     public static void Block(PlayerControl killer, PlayerControl target)
     {
+        MurderSent = true;
         if (killer.AmOwner)
         {
             killer.MurderPlayer(target, MurderResultFlags.FailedProtected);
@@ -147,6 +151,17 @@ internal static class Net
         var writer = Start(killer.NetId, RpcCalls.MurderPlayer, killer.OwnerId);
         writer.WriteNetObject(target);
         writer.Write((int)MurderResultFlags.FailedProtected);
+        Finish(writer);
+    }
+
+    public static void CancelKill(PlayerControl killer, PlayerControl target)
+    {
+        if (killer == null || target == null) return;
+        killer.isKilling = false;
+        if (killer.AmOwner || killer.OwnerId < 0) return;
+        var writer = Start(killer.NetId, RpcCalls.MurderPlayer, killer.OwnerId);
+        writer.WriteNetObject(target);
+        writer.Write((int)MurderResultFlags.FailedError);
         Finish(writer);
     }
 

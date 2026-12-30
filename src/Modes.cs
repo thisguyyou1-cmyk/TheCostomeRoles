@@ -350,13 +350,14 @@ internal static class StartGameHostPatch
 
     public static void Postfix(AmongUsClient __instance, ref Il2CppSystem.Collections.IEnumerator __result)
     {
-        if (!Modes.Dleks || !__instance.AmHost || __instance.ShipPrefabs == null || __instance.ShipPrefabs.Count <= (int)MapNames.Dleks) return;
-        __result = LoadDleks(__instance, __result).WrapToIl2Cpp();
+        if (!Round.Allowed) return;
+        var dleks = Modes.Dleks && __instance.ShipPrefabs != null && __instance.ShipPrefabs.Count > (int)MapNames.Dleks;
+        __result = StartHost(__instance, __result, dleks).WrapToIl2Cpp();
     }
 
-    private static IEnumerator LoadDleks(AmongUsClient client, Il2CppSystem.Collections.IEnumerator original)
+    private static IEnumerator StartHost(AmongUsClient client, Il2CppSystem.Collections.IEnumerator original, bool dleks)
     {
-        if (ShipStatus.Instance == null)
+        if (dleks && ShipStatus.Instance == null)
         {
             client.ShipLoadingAsyncHandle = client.ShipPrefabs[(int)MapNames.Dleks].InstantiateAsync(null, false);
             yield return client.ShipLoadingAsyncHandle;
@@ -370,6 +371,8 @@ internal static class StartGameHostPatch
             }
         }
         while (original.MoveNext()) yield return original.Current;
+        var limit = Time.realtimeSinceStartup + 15f;
+        while (RoleStart.Running && !RoleStart.IntroStarted && Time.realtimeSinceStartup < limit) yield return null;
     }
 }
 

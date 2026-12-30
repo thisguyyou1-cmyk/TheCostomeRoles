@@ -294,20 +294,6 @@ internal static class CustomCosmetics
         if (item != null) background.sprite = item.Sprite;
     }
 
-    public static void RefreshLocal()
-    {
-        var local = PlayerControl.LocalPlayer;
-        if (local == null || local.Data == null || local.cosmetics == null) return;
-        var outfit = local.Data.DefaultOutfit;
-        local.cosmetics.SetHat(outfit.HatId, outfit.ColorId);
-        local.cosmetics.SetVisor(outfit.VisorId, outfit.ColorId);
-    }
-
-    public static void Unload()
-    {
-        Hide();
-    }
-
     public static AddressableAsset<HatViewData> HatAsset(CustomCosmetic item) => CustomHatAsset.For(item);
     public static AddressableAsset<VisorViewData> VisorAsset(CustomCosmetic item) => CustomVisorAsset.For(item);
     public static AddressableAsset<NamePlateViewData> PlateAsset(CustomCosmetic item) => CustomPlateAsset.For(item);
@@ -414,6 +400,7 @@ public sealed class CustomPreviewAsset : AddressableAsset<PreviewViewData>
 
 // Lookup and wardrobe lists
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatManager), nameof(HatManager.GetHatById))]
 internal static class CustomHatLookupPatch
 {
@@ -426,6 +413,7 @@ internal static class CustomHatLookupPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatManager), nameof(HatManager.GetVisorById))]
 internal static class CustomVisorLookupPatch
 {
@@ -438,6 +426,7 @@ internal static class CustomVisorLookupPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatManager), nameof(HatManager.GetNamePlateById))]
 internal static class CustomPlateLookupPatch
 {
@@ -450,6 +439,7 @@ internal static class CustomPlateLookupPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatManager), nameof(HatManager.GetUnlockedHats))]
 internal static class CustomHatListPatch
 {
@@ -457,6 +447,7 @@ internal static class CustomHatListPatch
         __result = CustomCosmetics.WithCustom(__result, CosmeticSlot.Hat);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatManager), nameof(HatManager.GetUnlockedVisors))]
 internal static class CustomVisorListPatch
 {
@@ -464,6 +455,7 @@ internal static class CustomVisorListPatch
         __result = CustomCosmetics.WithCustom(__result, CosmeticSlot.Visor);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatManager), nameof(HatManager.GetUnlockedNamePlates))]
 internal static class CustomPlateListPatch
 {
@@ -471,6 +463,7 @@ internal static class CustomPlateListPatch
         __result = CustomCosmetics.WithCustom(__result, CosmeticSlot.Plate);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(CosmeticData), nameof(CosmeticData.GetItemName))]
 internal static class CustomCosmeticNamePatch
 {
@@ -483,6 +476,7 @@ internal static class CustomCosmeticNamePatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(CosmeticData), nameof(CosmeticData.SetPreview))]
 internal static class CustomCosmeticPreviewPatch
 {
@@ -499,6 +493,7 @@ internal static class CustomCosmeticPreviewPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(CosmeticData), nameof(CosmeticData.CoLoadPreview))]
 internal static class CustomCosmeticLoadPreviewPatch
 {
@@ -513,6 +508,7 @@ internal static class CustomCosmeticLoadPreviewPatch
 
 // Assets
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatData), nameof(HatData.CreateAddressableAsset))]
 internal static class CustomHatAssetPatch
 {
@@ -525,6 +521,7 @@ internal static class CustomHatAssetPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(VisorData), nameof(VisorData.CreateAddressableAsset))]
 internal static class CustomVisorAssetPatch
 {
@@ -537,6 +534,7 @@ internal static class CustomVisorAssetPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(NamePlateData), nameof(NamePlateData.CreateAddressableAsset))]
 internal static class CustomPlateAssetPatch
 {
@@ -549,6 +547,7 @@ internal static class CustomPlateAssetPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatData), nameof(HatData.CoLoadIcon))]
 internal static class CustomHatIconPatch
 {
@@ -561,6 +560,7 @@ internal static class CustomHatIconPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(VisorData), nameof(VisorData.CoLoadIcon))]
 internal static class CustomVisorIconPatch
 {
@@ -573,6 +573,7 @@ internal static class CustomVisorIconPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(NamePlateData), nameof(NamePlateData.CoLoadIcon))]
 internal static class CustomPlateIconPatch
 {
@@ -587,6 +588,7 @@ internal static class CustomPlateIconPatch
 
 // Rendering
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatParent), nameof(HatParent.SetHat), typeof(string), typeof(int))]
 internal static class CustomHatByIdPatch
 {
@@ -601,6 +603,7 @@ internal static class CustomHatByIdPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatParent), nameof(HatParent.SetHat), typeof(int))]
 internal static class CustomHatRenderPatch
 {
@@ -616,12 +619,14 @@ internal static class CustomHatRenderPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatParent), nameof(HatParent.LateUpdate))]
 internal static class CustomHatUpdatePatch
 {
     public static bool Prefix(HatParent __instance) => CustomCosmetics.Find(__instance.Hat) == null;
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(VisorLayer), nameof(VisorLayer.SetVisor), typeof(string), typeof(int))]
 internal static class CustomVisorByIdPatch
 {
@@ -636,6 +641,7 @@ internal static class CustomVisorByIdPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(VisorLayer), nameof(VisorLayer.SetVisor), typeof(VisorData), typeof(int))]
 internal static class CustomVisorRenderPatch
 {
@@ -653,6 +659,7 @@ internal static class CustomVisorRenderPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(CosmeticsCache), nameof(CosmeticsCache.GetHat))]
 internal static class CustomHatCachePatch
 {
@@ -665,6 +672,7 @@ internal static class CustomHatCachePatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(CosmeticsCache), nameof(CosmeticsCache.GetVisor))]
 internal static class CustomVisorCachePatch
 {
@@ -677,6 +685,7 @@ internal static class CustomVisorCachePatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(CosmeticsCache), nameof(CosmeticsCache.HasVisor))]
 internal static class CustomVisorCachedPatch
 {
@@ -688,6 +697,7 @@ internal static class CustomVisorCachedPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(CosmeticsCache), nameof(CosmeticsCache.GetNameplate))]
 internal static class CustomPlateCachePatch
 {
@@ -700,6 +710,7 @@ internal static class CustomPlateCachePatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerVoteArea), nameof(PlayerVoteArea.SetCosmetics))]
 internal static class CustomPlateVotePatch
 {
@@ -709,6 +720,7 @@ internal static class CustomPlateVotePatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerVoteArea), nameof(PlayerVoteArea.PreviewNameplate))]
 internal static class CustomPlatePreviewPatch
 {
@@ -719,6 +731,7 @@ internal static class CustomPlatePreviewPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(NameplatesTab), nameof(NameplatesTab.OnEnable))]
 internal static class CustomPlateTabPatch
 {
@@ -734,6 +747,7 @@ internal static class CustomPlateTabPatch
     });
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PoolablePlayer), nameof(PoolablePlayer.UpdateFromPlayerOutfit))]
 internal static class CustomOutfitPreviewPatch
 {
@@ -749,6 +763,7 @@ internal static class CustomOutfitPreviewPatch
 
 // Keeping custom cosmetics local
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerCustomizationData), "set_Hat")]
 internal static class CustomHatSavePatch
 {
@@ -756,6 +771,7 @@ internal static class CustomHatSavePatch
         CustomCosmetics.Choose(CosmeticSlot.Hat, CustomCosmetics.Find(id) != null ? id : "");
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerCustomizationData), "set_Visor")]
 internal static class CustomVisorSavePatch
 {
@@ -763,6 +779,7 @@ internal static class CustomVisorSavePatch
         CustomCosmetics.Choose(CosmeticSlot.Visor, CustomCosmetics.Find(id) != null ? id : "");
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerCustomizationData), "set_NamePlate")]
 internal static class CustomPlateSavePatch
 {
@@ -770,6 +787,7 @@ internal static class CustomPlateSavePatch
         CustomCosmetics.Choose(CosmeticSlot.Plate, CustomCosmetics.Find(id) != null ? id : "");
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(AbstractUserSaveData), nameof(AbstractUserSaveData.HandleSave))]
 internal static class CustomCosmeticFileSavePatch
 {
@@ -788,54 +806,63 @@ internal static class CustomCosmeticFileSavePatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerData), nameof(PlayerData.OnLoadComplete))]
 internal static class CustomCosmeticFileLoadPatch
 {
     public static void Postfix() => Guard.Run("RestoreCosmetics", CustomCosmetics.Restore);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerCustomizationMenu), nameof(PlayerCustomizationMenu.Open))]
 internal static class CustomCosmeticMenuPatch
 {
     public static void Prefix() => Guard.Run("RestoreCosmetics", CustomCosmetics.Restore);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetHat))]
 internal static class CustomHatRpcPatch
 {
     public static void Prefix([HarmonyArgument(0)] ref string id) => id = CustomCosmetics.Network(CosmeticSlot.Hat, id);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetVisor))]
 internal static class CustomVisorRpcPatch
 {
     public static void Prefix([HarmonyArgument(0)] ref string id) => id = CustomCosmetics.Network(CosmeticSlot.Visor, id);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetNamePlate))]
 internal static class CustomPlateRpcPatch
 {
     public static void Prefix([HarmonyArgument(0)] ref string id) => id = CustomCosmetics.Network(CosmeticSlot.Plate, id);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.UpdateHat))]
 internal static class CustomHatDataPatch
 {
     public static void Prefix([HarmonyArgument(0)] ref string id) => id = CustomCosmetics.Network(CosmeticSlot.Hat, id);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.UpdateVisor))]
 internal static class CustomVisorDataPatch
 {
     public static void Prefix([HarmonyArgument(0)] ref string id) => id = CustomCosmetics.Network(CosmeticSlot.Visor, id);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.UpdateNamePlate))]
 internal static class CustomPlateDataPatch
 {
     public static void Prefix([HarmonyArgument(0)] ref string id) => id = CustomCosmetics.Network(CosmeticSlot.Plate, id);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatsTab), nameof(HatsTab.OnEnable))]
 internal static class CustomHatsTabListPatch
 {
@@ -848,6 +875,7 @@ internal static class CustomHatsTabListPatch
     public static void Finalizer() => CustomCosmetics.Listing = false;
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(VisorsTab), nameof(VisorsTab.OnEnable))]
 internal static class CustomVisorsTabListPatch
 {
@@ -860,6 +888,7 @@ internal static class CustomVisorsTabListPatch
     public static void Finalizer() => CustomCosmetics.Listing = false;
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(NameplatesTab), nameof(NameplatesTab.OnEnable))]
 internal static class CustomNameplatesTabListPatch
 {
@@ -872,6 +901,7 @@ internal static class CustomNameplatesTabListPatch
     public static void Finalizer() => CustomCosmetics.Listing = false;
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HatsTab), nameof(HatsTab.SelectHat))]
 internal static class CustomHatHoverPatch
 {
@@ -884,6 +914,7 @@ internal static class CustomHatHoverPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(VisorsTab), nameof(VisorsTab.SelectVisor))]
 internal static class CustomVisorHoverPatch
 {
@@ -896,6 +927,7 @@ internal static class CustomVisorHoverPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(ShapeshifterPanel), nameof(ShapeshifterPanel.SetPlayer))]
 internal static class CustomPlateShiftPatch
 {
@@ -903,6 +935,7 @@ internal static class CustomPlateShiftPatch
         CustomCosmetics.ShowPlate(info, __instance.Background);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(HideAndSeekDeathPopupNameplate), nameof(HideAndSeekDeathPopupNameplate.SetPlayer), typeof(NetworkedPlayerInfo))]
 internal static class CustomPlateDeathPatch
 {
@@ -910,6 +943,7 @@ internal static class CustomPlateDeathPatch
         CustomCosmetics.ShowPlate(info, __instance.background);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(EndGameManager), nameof(EndGameManager.Start))]
 internal static class CustomEndGamePatch
 {
@@ -917,12 +951,14 @@ internal static class CustomEndGamePatch
         CustomCosmetics.Remember(EndGameResult.CachedLocalPlayer?.Outfit));
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PoolablePlayer), nameof(PoolablePlayer.UpdateFromDataManager), typeof(PlayerMaterial.MaskType))]
 internal static class CustomSavedPreviewPatch
 {
     public static void Prefix() => Guard.Run("RestoreCosmetics", CustomCosmetics.Restore);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PoolablePlayer), nameof(PoolablePlayer.UpdateFromDataManager), typeof(PlayerMaterial.MaskType), typeof(int))]
 internal static class CustomSavedColorPreviewPatch
 {

@@ -18,7 +18,7 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
 {
     public const string Id = "the.custom.roles";
     public const string Name = "The Custom Roles";
-    public const string Version = "1.7.2";
+    public const string Version = "1.7.3";
 
     public static Plugin Instance { get; private set; } = null!;
     public static ConfigEntry<bool> Enabled => ModSettings.Current.Enabled;
@@ -45,9 +45,13 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
         BigLobbies.Load(Config);
         Platform.Check();
 
+        Guard.Run("CustomColors", () => CustomColors.Load(Config));
+        Guard.Run("CustomCosmetics", () => CustomCosmetics.Load(Config));
+
         var settings = new Harmony(Id + ".settings");
-        foreach (var type in Always)
+        foreach (var type in typeof(Plugin).Assembly.GetTypes())
         {
+            if (!type.IsDefined(typeof(HarmonyPatch), false) || !IsAlwaysOn(type)) continue;
             try { settings.CreateClassProcessor(type).Patch(); }
             catch (Exception ex) { Log.LogError($"Could not apply {type.Name}: {ex}"); }
         }
@@ -60,15 +64,12 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
     {
         if (active) return;
         mod ??= new Harmony(Id);
-        try { CustomColors.Load(Instance.Config); }
-        catch (Exception ex) { Instance.Log.LogError($"Could not add custom colors: {ex}"); }
-        Guard.Run("CustomCosmetics", () => CustomCosmetics.Load(Instance.Config));
 
         var failed = 0;
         foreach (var type in typeof(Plugin).Assembly.GetTypes())
         {
             if (!type.IsDefined(typeof(HarmonyPatch), false)) continue;
-            if (Always.Contains(type)) continue;
+            if (IsAlwaysOn(type)) continue;
             try
             {
                 mod.CreateClassProcessor(type).Patch();
@@ -85,7 +86,6 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
             BigLobbies.ExtendTables();
             BigLobbies.AddRegions();
         });
-        Guard.Run("CustomCosmetics", CustomCosmetics.RefreshLocal);
         Guard.Run("LobbyResume", () =>
         {
             if (LobbyBehaviour.Instance == null || !Net.IsHost) return;
@@ -116,18 +116,19 @@ public sealed class Plugin : BasePlugin, IMiraPlugin
             EndQueue.Stop,
             RoleStart.Stop,
             () => { VanillaRoles.LobbyId = int.MinValue; VanillaRoles.Pending = true; },
-            CustomCosmetics.Unload,
-            CustomColors.Unload,
-            CustomColors.RefreshLocal,
             HomeScreenPatch.Remove,
         };
         foreach (var step in cleanup) Guard.Run("Disable", step);
         mod?.UnpatchSelf();
         active = false;
         Guard.Run("BigLobbiesOff", BigLobbies.Unload);
-        Guard.Run("CustomCosmeticsOff", CustomCosmetics.RefreshLocal);
         Instance.Log.LogInfo($"{Name} turned off.");
     }
 
+    private static bool IsAlwaysOn(Type type) => Always.Contains(type) || type.IsDefined(typeof(AlwaysOnAttribute), false);
+
     public static void Error(string where, Exception ex) => Instance.Log.LogError($"{where}: {ex}");
 }
+
+[AttributeUsage(AttributeTargets.Class)]
+internal sealed class AlwaysOnAttribute : Attribute { }

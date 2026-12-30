@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.3
+
+### Improved
+- Custom colors now stay available even when the mod is turned off.
+
+### Fixed
+- Players can no longer move or do tasks before the intro starts.
+- A living Sheriff or Vigilante no longer stops the crew from winning by tasks.
+- The host can now use vents as the Serial Killer and in Free For All.
+- Kill cooldowns for roles like the Sheriff and Serial Killer are no longer cut short after meetings.
+- An Executioner who becomes a Jester now gets the Jester's vent ability right away.
+- Moving the mouse off a color in the wardrobe now shows your equipped custom color again.
+- A kill that doesn't go through no longer stops the attacker from using ziplines.
+
 ## 1.7.2
 
 ### New

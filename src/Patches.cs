@@ -364,7 +364,10 @@ internal static class HostKill
         if (!Net.Alive(local) || !Game.HasDesyncKill(local))
         {
             if (local != null && local.Data != null && local.Data.IsDead && Game.HasDesyncKill(local) && HudManager.Instance.KillButton.gameObject.activeSelf)
+            {
                 HudManager.Instance.KillButton.ToggleVisible(false);
+                if (HudManager.Instance.ImpostorVentButton != null) HudManager.Instance.ImpostorVentButton.ToggleVisible(false);
+            }
             return;
         }
         if (Game.InMeeting || MeetingHud.Instance != null || ExileController.Instance != null || IntroCutscene.Instance != null) return;
@@ -374,6 +377,11 @@ internal static class HostKill
         var button = hud.KillButton;
         if (local.Data.Role != null) local.Data.Role.CanUseKillButton = true;
         button.ToggleVisible(true);
+        if (Game.HostCanVent(local) && local.Data.Role != null && hud.ImpostorVentButton != null)
+        {
+            local.Data.Role.CanVent = true;
+            hud.ImpostorVentButton.ToggleVisible(true);
+        }
 
         var range = GameManager.Instance.LogicOptions.GetKillDistance();
         PlayerControl? closest = null;
@@ -483,8 +491,10 @@ internal static class MurderPatch
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target)
     {
         if (!Guard.Live) return true;
+        Net.MurderSent = false;
         try { Combat.Attempt(__instance, target); }
         catch (Exception ex) { Plugin.Error("Murder", ex); }
+        if (!Net.MurderSent) Guard.Run("CancelKill", () => Net.CancelKill(__instance, target));
         return false;
     }
 }
@@ -714,6 +724,16 @@ internal static class ReportPatch
     });
 }
 
+[HarmonyPatch(typeof(CrewmateRole), nameof(CrewmateRole.CanUse))]
+internal static class HostVentPatch
+{
+    public static void Postfix([HarmonyArgument(0)] IUsable usable, ref bool __result)
+    {
+        if (__result || usable == null || !Guard.Live) return;
+        if (usable.TryCast<Vent>() != null && Game.HostCanVent(PlayerControl.LocalPlayer)) __result = true;
+    }
+}
+
 [HarmonyPatch(typeof(Vent), nameof(Vent.EnterVent))]
 internal static class VentPatch
 {
@@ -789,6 +809,8 @@ internal static class TaskCountPatch
         {
             if (info == null || info.Disconnected || info.Tasks == null) continue;
             if (Game.Team(info.PlayerId) != RoleTeam.Crew) continue;
+            var owner = info.Object;
+            if (!info.IsDead && owner != null && !owner.AmOwner && Game.HasDesyncKill(owner)) continue;
             if (Practice.IsBot(info.Object)) continue;
             foreach (var task in info.Tasks)
             {

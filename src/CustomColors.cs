@@ -53,16 +53,6 @@ internal static class CustomColors
         Palette.ColorNames = Palette.ColorNames.Concat(Colors.Select(_ => Palette.ColorNames[0])).ToArray();
     }
 
-    public static void Unload()
-    {
-        if (Palette.PlayerColors.Length <= VanillaCount) return;
-        Palette.PlayerColors = Palette.PlayerColors.Take(VanillaCount).ToArray();
-        Palette.ShadowColors = Palette.ShadowColors.Take(VanillaCount).ToArray();
-        Palette.TextColors = Palette.TextColors.Take(VanillaCount).ToArray();
-        Palette.TextOutlineColors = Palette.TextOutlineColors.Take(VanillaCount).ToArray();
-        Palette.ColorNames = Palette.ColorNames.Take(VanillaCount).ToArray();
-    }
-
     public static string Name(int id) => Colors[id - VanillaCount].Name;
 
     public static int ChosenId => Chosen >= 0 && Chosen < Colors.Length && Palette.PlayerColors.Length > VanillaCount ? VanillaCount + Chosen : -1;
@@ -110,12 +100,14 @@ internal static class CustomColors
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerMaterial), nameof(PlayerMaterial.SetColors), typeof(int), typeof(Material))]
 internal static class ColorMaterialPatch
 {
     public static void Prefix([HarmonyArgument(0)] ref int colorId) => colorId = CustomColors.Remap(colorId);
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(Palette), nameof(Palette.GetColorName))]
 internal static class ColorNamePatch
 {
@@ -128,6 +120,7 @@ internal static class ColorNamePatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckColor))]
 internal static class CheckColorPatch
 {
@@ -139,7 +132,7 @@ internal static class CheckColorPatch
         foreach (var info in GameData.Instance.AllPlayers)
             if (info != null && !info.Disconnected && info.PlayerId != __instance.PlayerId) taken.Add(info.DefaultOutfit.ColorId);
         var color = bodyColor % count;
-        if (BigLobbies.Crowded)
+        if (Plugin.IsActive && BigLobbies.Crowded)
         {
             __instance.RpcSetColor((byte)color);
             return false;
@@ -150,6 +143,7 @@ internal static class CheckColorPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.OnEnable))]
 internal static class ColorTabLayoutPatch
 {
@@ -172,9 +166,20 @@ internal static class ColorTabLayoutPatch
         }
         var custom = CustomColors.ChosenId;
         if (custom >= 0) __instance.currentColor = custom;
+        if (ActiveInputManager.currentControlType != ActiveInputManager.InputType.Keyboard) return;
+        foreach (var chip in chips)
+        {
+            chip.Button.OnMouseOut = new UnityEngine.Events.UnityEvent();
+            chip.Button.OnMouseOut.AddListener((Action)(() =>
+            {
+                var chosen = CustomColors.ChosenId;
+                __instance.SelectColor(chosen >= 0 ? chosen : __instance.GetDisplayColor());
+            }));
+        }
     });
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.SelectColor))]
 internal static class ColorSelectPatch
 {
@@ -182,6 +187,7 @@ internal static class ColorSelectPatch
     public static void Finalizer() => CustomColors.Bypass = false;
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.Update))]
 internal static class ColorTabUpdatePatch
 {
@@ -204,6 +210,7 @@ internal static class ColorTabUpdatePatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.ClickEquip))]
 internal static class ColorEquipPatch
 {
@@ -241,6 +248,7 @@ internal static class ColorEquipPatch
     }
 }
 
+[AlwaysOn]
 [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.GetDefaultSelectable))]
 internal static class ColorDefaultPatch
 {

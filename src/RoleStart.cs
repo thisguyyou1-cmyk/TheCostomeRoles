@@ -18,6 +18,8 @@ internal static class RoleStart
     public static bool Collecting;
     public static bool Masked;
     public static bool Running;
+    public static bool IntroStarted;
+    private static bool holdTasks;
 
     public static void Begin()
     {
@@ -25,6 +27,8 @@ internal static class RoleStart
         Pending.Clear();
         Masked = false;
         Running = false;
+        IntroStarted = false;
+        holdTasks = false;
         Collecting = true;
     }
 
@@ -43,6 +47,7 @@ internal static class RoleStart
         Collecting = false;
         Masked = false;
         Running = false;
+        holdTasks = false;
         Pending.Clear();
     }
 
@@ -67,8 +72,11 @@ internal static class RoleStart
 
         var hostRole = roles.TryGetValue(host.PlayerId, out var mine) ? mine : RoleTypes.Crewmate;
         Running = true;
+        holdTasks = true;
         client.StartCoroutine(Finish(generation, hostRole).WrapToIl2Cpp());
     }
+
+    public static bool HoldTasks => holdTasks;
 
     private static bool Current(int id) =>
         id == generation && Net.IsHost && ShipStatus.Instance != null && GameData.Instance != null && PlayerControl.LocalPlayer != null;
@@ -110,6 +118,7 @@ internal static class RoleStart
             hud.StartCoroutine(hud.CoShowIntro());
             hud.HideGameLoader();
         });
+        IntroStarted = true;
 
         if (remote)
         {
@@ -119,7 +128,13 @@ internal static class RoleStart
             Masked = false;
             if (Current(id)) Guard.Run("RoleStartRestore", SendAllData);
         }
-        if (id == generation) Running = false;
+        if (id != generation) yield break;
+        Running = false;
+        if (holdTasks)
+        {
+            holdTasks = false;
+            if (Current(id)) Guard.Run("RoleStartTasks", () => ShipStatus.Instance.Begin());
+        }
     }
 
     private static void Apply(PlayerControl player, RoleTypes role)
@@ -193,4 +208,10 @@ internal static class RoleStartMaskPatch
         __instance.Disconnected = previous;
         active = false;
     }
+}
+
+[HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Begin))]
+internal static class RoleStartTasksPatch
+{
+    public static bool Prefix() => !RoleStart.HoldTasks;
 }
