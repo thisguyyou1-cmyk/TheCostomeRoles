@@ -1012,7 +1012,7 @@ internal static class Game
 
         if (killers.Count > 0)
         {
-            if (impostors == 0 && killers.Count == 1 && others <= 1)
+            if (impostors == 0 && killers.Count == 1 && others <= 1 && alive.All(p => Role(p) != CustomRole.Bounty))
                 EndSolo(killers[0]);
             return;
         }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.14
+
+### Fixed
+- A Serial Killer waits until the Bounty Hunter is gone before winning as the last killer.
+
 ## 1.7.13
 
 ### Fixed

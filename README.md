@@ -7,12 +7,10 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.13
+## What's new in 1.7.14
 
 ### Fixed
-- Other players see the role intro, and roles that change after the start still work. Sheriff, Vigilante, Serial Killer, Bounty Hunter, and Sprinter get their kill buttons.
-- A living Bounty Hunter keeps the game going when Impostors would otherwise win.
-- A Guardian Angel can block an infection.
+- A Serial Killer waits until the Bounty Hunter is gone before winning as the last killer.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
