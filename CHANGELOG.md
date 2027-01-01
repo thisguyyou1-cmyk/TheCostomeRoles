@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.15
+
+### Fixed
+- Chaos mode only gives out roles that are turned on.
+
 ## 1.7.14
 
 ### Fixed

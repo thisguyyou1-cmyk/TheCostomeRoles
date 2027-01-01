@@ -205,7 +205,8 @@ internal static class Game
 
     private static CustomRole RandomRole(RoleTeam team)
     {
-        var roles = RoleCatalog.All.Where(r => r.Team == team).ToList();
+        var roles = RoleCatalog.All.Where(r => r.Team == team && r.Count > 0 && r.Chance > 0).ToList();
+        if (roles.Count == 0) return team == RoleTeam.Impostor ? CustomRole.Impostor : CustomRole.Crewmate;
         return roles[UnityEngine.Random.Range(0, roles.Count)].Id;
     }
 

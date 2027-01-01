@@ -7,10 +7,10 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.14
+## What's new in 1.7.15
 
 ### Fixed
-- A Serial Killer waits until the Bounty Hunter is gone before winning as the last killer.
+- Chaos mode only gives out roles that are turned on.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
