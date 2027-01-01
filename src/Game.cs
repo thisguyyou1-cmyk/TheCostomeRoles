@@ -1023,7 +1023,7 @@ internal static class Game
         }
         if (impostors == 0 && alive.All(p => Role(p) != CustomRole.Bounty))
             EndTeam(RoleTeam.Crew, GameOverReason.CrewmatesByVote);
-        else if (impostors >= others)
+        else if (alive.All(p => Role(p) != CustomRole.Bounty) && impostors >= others)
             EndTeam(RoleTeam.Impostor, GameOverReason.ImpostorsByKill);
     }
 

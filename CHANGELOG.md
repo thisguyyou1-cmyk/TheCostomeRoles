@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.13
+
+### Fixed
+- Other players see the role intro, and roles that change after the start still work. Sheriff, Vigilante, Serial Killer, Bounty Hunter, and Sprinter get their kill buttons.
+- A living Bounty Hunter keeps the game going when Impostors would otherwise win.
+- A Guardian Angel can block an infection.
+
 ## 1.7.12
 
 ### Fixed

@@ -317,6 +317,12 @@ internal static class Modes
                 break;
             case Mode.Infection:
                 if (k.Role != CustomRole.Impostor || t.Role == CustomRole.Impostor) return;
+                if (Net.Protected(target))
+                {
+                    Net.Block(killer, target);
+                    Game.Notify(target, "A Guardian Angel saved you!");
+                    return;
+                }
                 t.Role = CustomRole.Impostor;
                 Net.SetRoleGlobal(target, RoleTypes.Impostor);
                 Net.Block(killer, target);
