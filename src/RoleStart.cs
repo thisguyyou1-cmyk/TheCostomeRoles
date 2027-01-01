@@ -148,7 +148,7 @@ internal static class RoleStart
         RpcQueue.Add(-1, player.NetId, RpcCalls.SetRole, 8, w =>
         {
             w.Write((ushort)role);
-            w.Write(true);
+            w.Write(false);
         });
 
     private static void SendAllData()

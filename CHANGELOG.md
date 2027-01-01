@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.12
+
+### Fixed
+- Other players now see the role intro when a game starts.
+- Regular roles such as Scientist and Shapeshifter can receive a modded role when those roles are turned on.
+- A Vampire bite or Bomber blast still goes off if a meeting is called before the delay ends.
+- A Bounty Hunter can keep hunting after the last Impostor dies.
+- A Guardian Angel can block a modded kill.
+- The lobby map picture and label now follow Random, Rotation, and Dleks.
+- The home-screen greeting no longer covers the recommended lobby line.
+- A 3-character hex color is accepted, and the error text says so.
+
 ## 1.7.11
 
 ### Changed

@@ -316,7 +316,7 @@ internal static class LobbyBoardMenu
         {
             var go = new GameObject("CustomRolesLobbyBoard");
             go.transform.SetParent(menu.transform);
-            go.transform.position = new Vector3(0f, -2.15f, 0f);
+            go.transform.position = new Vector3(0f, -3.2f, 0f);
             home = go.AddComponent<TextMeshPro>();
             home.alignment = TextAlignmentOptions.Center;
             home.fontSize = 2f;

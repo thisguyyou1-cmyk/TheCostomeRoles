@@ -62,7 +62,7 @@ internal static class Commands
         switch (command)
         {
             case "help":
-                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd RoleName explains what that role does.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\n/cmd map shows the map.\n/cmd alive shows how many players are alive.\n/cmd discord shows the Discord and download links.\nUse /cmd so other players cannot see your commands.");
+                Reply(sender, "This is a modded game running The Custom Roles.\n/cmd myrole shows your role privately.\n/cmd roles lists the modded roles.\n/cmd RoleName explains what that role does.\n/cmd id lists player numbers.\n/cmd last shows the last game's results.\n/cmd mode shows the game mode.\n/cmd map shows the map.\n/cmd maps lists the custom maps.\n/cmd alive shows how many players are alive.\n/cmd discord shows the Discord and download links.\n/cmd download shows the same links.\nUse /cmd so other players cannot see your commands.");
                 return;
             case "discord":
             case "download":

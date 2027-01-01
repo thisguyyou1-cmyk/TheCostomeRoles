@@ -139,7 +139,18 @@ internal static class CustomColors
     {
         if (Bypass || id < 0 || id >= VanillaCount) return id;
         var custom = ChosenId;
-        return custom >= 0 && id == LocalSlot() ? custom : id;
+        if (custom < 0 || id != LocalSlot() || SharedFallback(id)) return id;
+        return custom;
+    }
+
+    private static bool SharedFallback(int id)
+    {
+        var local = PlayerControl.LocalPlayer;
+        if (GameData.Instance == null) return false;
+        foreach (var info in GameData.Instance.AllPlayers)
+            if (info != null && !info.Disconnected && (local == null || info.PlayerId != local.PlayerId) && info.DefaultOutfit.ColorId == id)
+                return true;
+        return false;
     }
 
     public static byte Fallback(int id)

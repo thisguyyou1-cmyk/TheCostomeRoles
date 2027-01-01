@@ -32,7 +32,7 @@ Open an issue. For bugs, say what you did, what you expected, and what happened.
 | `src/SettingsTab.cs` | The mod settings tab |
 | `src/QualityOfLife.cs` | Hotkeys, auto start, and Mira events |
 | `src/CustomColors.cs` | Extra crewmate colors |
-| `src/ModSettings.cs` | Mod settings inside the Among Us settings |
+| `src/SettingsTab.cs` | Mod settings inside the Among Us settings |
 | `src/AbilityButtons.cs` | Custom ability buttons |
 | `src/ModRegistration.cs` | Marks hosted lobbies as modded |
 

@@ -128,14 +128,23 @@ internal static class Net
 
     public static bool MurderSent;
 
+    public static bool Protected(PlayerControl? target) =>
+        target != null && target.protectedByGuardianId > -1;
+
     public static void Kill(PlayerControl killer, PlayerControl target)
     {
         if (!Alive(target)) return;
+        if (Protected(target))
+        {
+            Block(killer, target);
+            return;
+        }
         MurderSent = true;
-        killer.MurderPlayer(target, MurderResultFlags.Succeeded);
+        var flags = MurderResultFlags.DecisionByHost | MurderResultFlags.Succeeded;
+        killer.MurderPlayer(target, flags);
         var writer = Start(killer.NetId, RpcCalls.MurderPlayer, -1);
         writer.WriteNetObject(target);
-        writer.Write((int)MurderResultFlags.Succeeded);
+        writer.Write((int)flags);
         Finish(writer);
     }
 
