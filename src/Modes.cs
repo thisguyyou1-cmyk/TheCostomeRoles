@@ -401,6 +401,7 @@ internal static class StartGameHostPatch
             var started = false;
             try
             {
+                if (LobbyBehaviour.Instance != null) LobbyBehaviour.Instance.Despawn();
                 var options = GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
                 if (options != null) Modes.WriteMap(options, ship == (int)MapNames.Dleks ? (byte)MapNames.Skeld : (byte)ship);
                 client.ShipLoadingAsyncHandle = client.ShipPrefabs[ship].InstantiateAsync(null, false);

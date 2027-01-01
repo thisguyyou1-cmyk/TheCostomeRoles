@@ -7,11 +7,13 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.10
+## What's new in 1.7.11
+
+### Changed
+- The Sheriff and Vigilante kill buttons are swapped. The Sheriff now uses the cowboy skull, and the Vigilante uses the police skull.
 
 ### Fixed
-- Starting a game no longer stops on the loading screen if the chosen map fails to load.
-- A button icon error no longer interrupts the round.
+- Starting a game now closes the lobby before the chosen map loads, so the round does not sit on the loading screen.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->

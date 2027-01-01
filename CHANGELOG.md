@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.11
+
+### Changed
+- The Sheriff and Vigilante kill buttons are swapped. The Sheriff now uses the cowboy skull, and the Vigilante uses the police skull.
+
+### Fixed
+- Starting a game now closes the lobby before the chosen map loads, so the round does not sit on the loading screen.
+
 ## 1.7.10
 
 ### Fixed
