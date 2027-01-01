@@ -13,6 +13,7 @@ namespace TheCustomRoles;
 internal static class RoleStart
 {
     private static readonly Dictionary<byte, RoleTypes> Pending = new();
+    private static readonly Dictionary<byte, RoleTypes> Published = new();
     private static int generation;
 
     public static bool Collecting;
@@ -29,6 +30,7 @@ internal static class RoleStart
         Running = false;
         IntroStarted = false;
         holdTasks = false;
+        Published.Clear();
         Collecting = true;
     }
 
@@ -49,6 +51,7 @@ internal static class RoleStart
         Running = false;
         holdTasks = false;
         Pending.Clear();
+        Published.Clear();
     }
 
     public static void Publish()
@@ -59,6 +62,8 @@ internal static class RoleStart
         var host = PlayerControl.LocalPlayer;
         var roles = new Dictionary<byte, RoleTypes>(Pending);
         Pending.Clear();
+        Published.Clear();
+        foreach (var pair in roles) Published[pair.Key] = pair.Value;
         if (client == null || host == null || roles.Count == 0) return;
 
         var players = Net.Players().Where(p => roles.ContainsKey(p.PlayerId)).ToList();
@@ -106,7 +111,11 @@ internal static class RoleStart
             Apply(host, hostRole);
             if (remote)
             {
-                Send(host, hostRole);
+                // Resend while players look disconnected so the intro starts
+                // without locking roleAssigned. Later role changes still apply.
+                foreach (var player in Net.Players())
+                    if (Published.TryGetValue(player.PlayerId, out var role))
+                        Send(player, role);
                 RpcQueue.FlushNow();
             }
             foreach (var player in Net.Players())

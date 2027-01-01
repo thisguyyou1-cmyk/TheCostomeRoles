@@ -176,8 +176,8 @@ internal static class Game
             States[player.PlayerId] = new PlayerState { Role = impostor ? CustomRole.Impostor : CustomRole.Crewmate };
         }
 
-        var impostors = Shuffle(players.Where(p => vanilla[p.PlayerId] == RoleTypes.Impostor));
-        var crew = Shuffle(players.Where(p => vanilla[p.PlayerId] == RoleTypes.Crewmate));
+        var impostors = Shuffle(players.Where(p => RoleManager.IsImpostorRole(vanilla[p.PlayerId])));
+        var crew = Shuffle(players.Where(p => !RoleManager.IsImpostorRole(vanilla[p.PlayerId]) && !RoleManager.IsGhostRole(vanilla[p.PlayerId])));
 
         if (Modes.Current == Mode.Chaos)
         {
@@ -205,7 +205,8 @@ internal static class Game
 
     private static CustomRole RandomRole(RoleTeam team)
     {
-        var roles = RoleCatalog.All.Where(r => r.Team == team).ToList();
+        var roles = RoleCatalog.All.Where(r => r.Team == team && r.Count > 0 && r.Chance > 0).ToList();
+        if (roles.Count == 0) return team == RoleTeam.Impostor ? CustomRole.Impostor : CustomRole.Crewmate;
         return roles[UnityEngine.Random.Range(0, roles.Count)].Id;
     }
 
@@ -655,23 +656,7 @@ internal static class Game
             RefreshNames(true);
         }
 
-        for (var i = Blasts.Count - 1; i >= 0; i--)
-        {
-            var blast = Blasts[i];
-            if (now < blast.At) continue;
-            Blasts.RemoveAt(i);
-            var victim = Net.Find(blast.Victim);
-            if (Net.Alive(victim))
-            {
-                RecordDeath(victim!, Net.Find(blast.Killer));
-                Net.Kill(victim!, victim!);
-                if (Role(victim!) == CustomRole.Jinx)
-                {
-                    EndSolo(victim!);
-                    return;
-                }
-            }
-        }
+        if (ResolveBlasts(Time.time)) return;
 
         if (now < NextSample) return;
         NextSample = now + 0.5f;
@@ -829,7 +814,7 @@ internal static class Game
     {
         InMeeting = true;
         VoteDone = false;
-        Blasts.Clear();
+        ResolveBlasts(float.MaxValue);
         Swaps.Clear();
         PendingExile = byte.MaxValue;
         EjectionText = "";
@@ -963,6 +948,32 @@ internal static class Game
         BlackoutFix.Clear();
     }
 
+    public static bool ResolveBlasts(float now)
+    {
+        for (var i = Blasts.Count - 1; i >= 0; i--)
+        {
+            var blast = Blasts[i];
+            if (now < blast.At) continue;
+            Blasts.RemoveAt(i);
+            var victim = Net.Find(blast.Victim);
+            if (!Net.Alive(victim)) continue;
+            if (Net.Protected(victim))
+            {
+                Net.Block(victim!, victim!);
+                Notify(victim!, "A Guardian Angel saved you!");
+                continue;
+            }
+            RecordDeath(victim!, Net.Find(blast.Killer));
+            Net.Kill(victim!, victim!);
+            if (Role(victim!) == CustomRole.Jinx)
+            {
+                EndSolo(victim!);
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void CheckEnd()
     {
         if (!Active || Ended || !Started || InMeeting || AfterMeeting || ExileWinner != byte.MaxValue || MeetingHud.Instance != null || ExileController.Instance != null) return;
@@ -994,20 +1005,26 @@ internal static class Game
         if (StartCount <= 2)
         {
             if (alive.Count > 1) return;
-            if (impostors == 0) EndTeam(RoleTeam.Crew, GameOverReason.CrewmatesByVote);
+            if (Role(alive[0]) is CustomRole.SerialKiller or CustomRole.Bounty) EndSolo(alive[0]);
+            else if (impostors == 0) EndTeam(RoleTeam.Crew, GameOverReason.CrewmatesByVote);
             else EndTeam(RoleTeam.Impostor, GameOverReason.ImpostorsByKill);
             return;
         }
 
         if (killers.Count > 0)
         {
-            if (impostors == 0 && killers.Count == 1 && others <= 1)
+            if (impostors == 0 && killers.Count == 1 && others <= 1 && alive.All(p => Role(p) != CustomRole.Bounty))
                 EndSolo(killers[0]);
             return;
         }
-        if (impostors == 0)
+        if (alive.Count == 1 && Role(alive[0]) == CustomRole.Bounty)
+        {
+            EndSolo(alive[0]);
+            return;
+        }
+        if (impostors == 0 && alive.All(p => Role(p) != CustomRole.Bounty))
             EndTeam(RoleTeam.Crew, GameOverReason.CrewmatesByVote);
-        else if (impostors >= others)
+        else if (alive.All(p => Role(p) != CustomRole.Bounty) && impostors >= others)
             EndTeam(RoleTeam.Impostor, GameOverReason.ImpostorsByKill);
     }
 

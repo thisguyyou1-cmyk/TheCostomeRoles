@@ -108,7 +108,7 @@ internal static class HexPicker
         if (tab == null) return;
         if (!CustomColors.TryParseHex(text, out var rgb))
         {
-            if (hint != null) hint.text = "<#FF6666>Use 6 characters, like FF8800</color>";
+            if (hint != null) hint.text = "<#FF6666>Use 3 or 6 characters, like FF8800</color>";
             return;
         }
         CustomColors.SaveHex(rgb);

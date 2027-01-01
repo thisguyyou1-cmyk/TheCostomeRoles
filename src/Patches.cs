@@ -636,12 +636,19 @@ internal static class Combat
 
         if (t.Role == CustomRole.Jinx)
         {
-            Kill(killer, target);
-            Game.EndSolo(target);
+            if (Kill(killer, target)) Game.EndSolo(target);
             return;
         }
 
         var victimSpot = target.GetTruePosition();
+
+        if (Net.Protected(target))
+        {
+            Net.Block(killer, target);
+            Game.Notify(target, "A Guardian Angel saved you!");
+            Game.Notify(killer, "Your attack was blocked!");
+            return;
+        }
 
         if (k.Role == CustomRole.Cleaner && k.Uses > 0)
         {
@@ -661,13 +668,14 @@ internal static class Combat
             return;
         }
 
-        Kill(killer, target);
+        var killed = Kill(killer, target);
 
-        if (k.Role == CustomRole.Bounty)
+        if (killed && k.Role == CustomRole.Bounty)
         {
             Game.EndSolo(killer);
             return;
         }
+        if (!killed) return;
 
         if (k.Role == CustomRole.Warper && k.Uses > 0 && ShipStatus.Instance != null && ShipStatus.Instance.AllVents.Length > 0)
         {
@@ -701,11 +709,19 @@ internal static class Combat
         }
     }
 
-    private static void Kill(PlayerControl killer, PlayerControl target)
+    private static bool Kill(PlayerControl killer, PlayerControl target)
     {
-        if (!Net.Alive(target)) return;
+        if (!Net.Alive(target)) return false;
+        if (Net.Protected(target))
+        {
+            Net.Block(killer, target);
+            Game.Notify(target, "A Guardian Angel saved you!");
+            Game.Notify(killer, "Your attack was blocked!");
+            return false;
+        }
         Game.RecordDeath(target, killer);
         Net.Kill(killer, target);
+        return true;
     }
 }
 

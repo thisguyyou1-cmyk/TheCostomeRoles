@@ -304,12 +304,25 @@ internal static class Modes
         switch (Current)
         {
             case Mode.FreeForAll:
+                if (Net.Protected(target))
+                {
+                    Net.Block(killer, target);
+                    Game.Notify(target, "A Guardian Angel saved you!");
+                    return;
+                }
                 k.Progress++;
                 Game.RecordDeath(target, killer);
                 Net.Kill(killer, target);
+                Modes.CheckEnd();
                 break;
             case Mode.Infection:
                 if (k.Role != CustomRole.Impostor || t.Role == CustomRole.Impostor) return;
+                if (Net.Protected(target))
+                {
+                    Net.Block(killer, target);
+                    Game.Notify(target, "A Guardian Angel saved you!");
+                    return;
+                }
                 t.Role = CustomRole.Impostor;
                 Net.SetRoleGlobal(target, RoleTypes.Impostor);
                 Net.Block(killer, target);
@@ -456,6 +469,7 @@ internal static class MapImagePatch
         {
             var custom = CustomMaps.Selected;
             if (custom != null) map = custom.Base == MapNames.Dleks ? MapNames.Skeld : custom.Base;
+            else if (RoleCatalog.Map.Int == 3) map = MapNames.Dleks;
             if (__instance.AllMapIcons == null) return;
             foreach (var icon in __instance.AllMapIcons)
                 if (icon != null && icon.Name == map) return;
@@ -468,7 +482,13 @@ internal static class MapImagePatch
     {
         if (__instance.MapImage == null) return;
         var choice = RoleCatalog.Map.Int;
-        var text = CustomMaps.Selected?.Name ?? (choice == CustomMaps.RandomChoice ? "Random custom" : "");
+        var text = CustomMaps.Selected?.Name ?? choice switch
+        {
+            1 => "Random",
+            2 => "Rotation",
+            3 => "Dleks",
+            _ => choice == CustomMaps.RandomChoice ? "Random custom" : "",
+        };
         if (text.Length == 0)
         {
             if (label != null) label.gameObject.SetActive(false);

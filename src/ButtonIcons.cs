@@ -51,7 +51,11 @@ internal static class ButtonIcons
             using var memory = new MemoryStream();
             stream.CopyTo(memory);
             var texture = new Texture2D(2, 2, TextureFormat.ARGB32, false);
-            if (!texture.LoadImage(memory.ToArray(), false)) return null;
+            if (!texture.LoadImage(memory.ToArray(), false))
+            {
+                UnityEngine.Object.Destroy(texture);
+                return null;
+            }
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.hideFlags |= HideFlags.HideAndDontSave | HideFlags.DontUnloadUnusedAsset;
             var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width / 1.15f);

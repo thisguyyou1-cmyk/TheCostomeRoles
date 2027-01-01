@@ -143,7 +143,11 @@ internal static class CustomCosmetics
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
         var texture = new Texture2D(2, 2, TextureFormat.ARGB32, false);
-        if (!texture.LoadImage(memory.ToArray(), false)) return null;
+        if (!texture.LoadImage(memory.ToArray(), false))
+        {
+            Object.Destroy(texture);
+            return null;
+        }
         texture.wrapMode = TextureWrapMode.Clamp;
         Keep(texture);
         var rect = new Rect(0, 0, texture.width, texture.height);

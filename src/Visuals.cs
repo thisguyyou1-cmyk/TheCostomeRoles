@@ -304,7 +304,11 @@ internal static class HomeScreenPatch
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
         var texture = new Texture2D(2, 2, TextureFormat.ARGB32, true);
-        if (!texture.LoadImage(memory.ToArray(), false)) return null;
+        if (!texture.LoadImage(memory.ToArray(), false))
+        {
+            Object.Destroy(texture);
+            return null;
+        }
         texture.hideFlags |= HideFlags.HideAndDontSave;
         var loaded = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.height / 6f);
         loaded.hideFlags |= HideFlags.HideAndDontSave;

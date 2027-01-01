@@ -7,13 +7,10 @@ The Custom Roles is a free, open-source mod for Among Us that adds 37 new roles 
 > **[Join the Discord](https://discord.gg/KSGj48WcVa)** to find games, get help, and hear about updates.
 
 <!-- PATCHNOTES -->
-## What's new in 1.7.11
-
-### Changed
-- The Sheriff and Vigilante kill buttons are swapped. The Sheriff now uses the cowboy skull, and the Vigilante uses the police skull.
+## What's new in 1.7.15
 
 ### Fixed
-- Starting a game now closes the lobby before the chosen map loads, so the round does not sit on the loading screen.
+- Chaos mode only gives out roles that are turned on.
 
 See [CHANGELOG.md](CHANGELOG.md) for older updates.
 <!-- /PATCHNOTES -->
@@ -157,7 +154,7 @@ Open the **MODE** tab in the Modded Roles menu, or type `/mode Name` in the lobb
 | Infection | The infected turn crewmates into more infected. Crewmates win by finishing all tasks |
 | Chaos | Classic roles with random roles for everyone and wild settings |
 
-The **Map** setting can keep the lobby map, pick a random map, rotate through every map, or load **Dleks**, the hidden flipped version of The Skeld. Your normal lobby settings come back after each game.
+The **Map** setting can keep the lobby map, pick a random map, rotate through every map, load **Dleks**, the hidden flipped version of The Skeld, or pick a random custom map. Your normal lobby settings come back after each game.
 
 ### Custom maps
 
@@ -186,8 +183,10 @@ Start commands with `/cmd` so other players cannot see them.
 | `/cmd last` | Shows the last game's results |
 | `/cmd mode` | Shows the game mode. The host can change it with `/mode Name` |
 | `/cmd map` | Shows the map. The host can change it with `/map Name` |
+| `/cmd maps` | Lists the custom maps |
 | `/cmd alive` | Shows how many players are alive and the game time |
 | `/cmd discord` | Shows the Discord invite and the download link |
+| `/cmd download` | Shows the Discord invite and the download link |
 | `/end` | The host ends the current game |
 | `/invite` | The host copies a lobby invite |
 | `/cmd id` | Lists player numbers, which you can use instead of names |
